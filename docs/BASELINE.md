@@ -25,6 +25,8 @@
 | Windows 安装包           | 构建通过，`D:\Temp\image-compare-release-1.3.0-team.11`         |
 | `npm run smoke:packaged` | 通过（约 109 MB 安装包）                                        |
 | 自动更新资产             | `latest.yml`、`.blockmap`、`WINDOWS_SHA256SUMS.txt` 已生成      |
+| GitHub Actions           | main CI 通过；tag 的 Windows/macOS 工作流均通过并上传 Release   |
+| macOS 产物               | `dmg` 与 `zip` 已上传；ad-hoc 签名，未公证                      |
 
 ## v1.3.0-team.0 · 准备期基线
 
