@@ -21,7 +21,7 @@ npm run electron:build:win
 npm run smoke:packaged
 ```
 
-产物：`release/Image-Compare-<version>-Windows-x64-Setup.exe`、`release/WINDOWS_SHA256SUMS.txt`。
+产物：`release/Image-Compare-<version>-Windows-x64-Setup.exe`、`latest.yml`、`.blockmap`、`WINDOWS_SHA256SUMS.txt`。
 
 如果本机 `release/` 目录被占用（Windows 句柄锁）：
 
@@ -32,6 +32,19 @@ IMAGE_COMPARE_RELEASE_DIR=D:/Temp/image-compare-release npm run smoke:packaged
 
 - 未签名；首次运行 SmartScreen 提示属预期。
 - 分发时附 SHA256。
+- 自动更新需要把安装包、`latest.yml`、`.blockmap` 一起上传到 GitHub Release；`latest.yml` 由 electron-builder 根据 `build.publish` 生成。
+- 发布命令示例：
+
+```bash
+gh release create v<version> \
+  "Image-Compare-<version>-Windows-x64-Setup.exe" \
+  "Image-Compare-<version>-Windows-x64-Setup.exe.blockmap" \
+  latest.yml \
+  --title "v<version>" --prerelease --notes-file CHANGELOG.md
+```
+
+- Release 必须是已发布状态（不能是 draft），`electron-updater` 才能匿名读取。
+- 仓库必须公开；私有仓库的 Release 资产无法匿名下载，自动更新会失败。
 
 ## macOS
 
@@ -45,13 +58,13 @@ npm run smoke:packaged
 产物：`release/Image-Compare-<version>-macOS-arm64.dmg|zip`、`SHA256SUMS.txt`、`MACOS_INSTALL.txt`。
 
 - ad-hoc 签名（`identity: "-"`），未公证；首次打开需在「隐私与安全性」确认。
-- 不启用自动更新。
+- macOS 自动更新需要正式签名与公证，当前 ad-hoc 包不保证可用；Windows 自动更新为首要路径。
 
 ## CI
 
 - PR / push main：`.github/workflows/ci.yml`（Ubuntu 验证 + Playwright；Windows smoke）。
 - tag `v*`：macOS 构建 + Release；Windows 发布工作流构建并创建 Release。
-- 私有仓库注意 Actions 分钟数；macOS 仅在 tag/手动触发。
+- macOS 仅在 tag/手动触发，避免无谓的 Actions 分钟数。
 
 ## 发布后
 

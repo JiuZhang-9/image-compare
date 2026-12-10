@@ -1,0 +1,540 @@
+/* 新工作台根节点内的旧组件桥接：把旧 --theme-* 映射到新令牌。 */
+
+[data-ui="next"] {
+  --theme-bg: var(--app-bg);
+  --theme-surface: var(--app-surface);
+  --theme-surface-secondary: var(--app-surface-2);
+  --theme-surface-hover: var(--app-surface-hover);
+  --theme-surface-active: var(--app-surface-active);
+  --theme-text: var(--app-text);
+  --theme-text-secondary: var(--app-text-muted);
+  --theme-muted: var(--app-text-muted);
+  --theme-border: var(--app-border);
+  --theme-accent: var(--app-accent);
+  --theme-accent-hover: var(--app-accent-hover);
+  --theme-a: var(--app-role-a);
+  --theme-a-hover: var(--app-accent-hover);
+  --theme-a-border: var(--app-accent);
+  --theme-a-soft: var(--app-surface-2);
+  --theme-b: var(--app-role-b);
+  --theme-b-hover: var(--app-surface-hover);
+  --theme-b-border: var(--app-border-strong);
+  --theme-b-soft: var(--app-surface-2);
+  --theme-badge-bg: var(--app-surface-2);
+  --theme-badge-border: var(--app-border);
+  --theme-badge-text: var(--app-text);
+  --theme-button-bg: var(--app-surface-2);
+  --theme-button-border: var(--app-border);
+  --theme-button-hover-bg: var(--app-surface-hover);
+  --theme-button-text: var(--app-text);
+  --theme-canvas-bg: var(--app-canvas);
+  --theme-canvas-checker: var(--app-checker-a);
+  --theme-compare-divider: var(--app-border-strong);
+  --theme-compare-footer: var(--app-surface);
+  --theme-compare-stage: var(--app-canvas);
+  --theme-control: var(--app-surface-2);
+  --theme-control-hover: var(--app-surface-hover);
+  --theme-danger: var(--app-danger);
+  --theme-divider-glow: transparent;
+  --theme-drag-bg: var(--app-surface-2);
+  --theme-drag-border: var(--app-accent);
+  --theme-glass-bg: var(--app-surface-raised);
+  --theme-glass-border: var(--app-border);
+  --theme-glass-text: var(--app-text);
+  --theme-grid-border: var(--app-border);
+  --theme-grid-card: var(--app-surface);
+  --theme-grid-image-bg: var(--app-canvas);
+  --theme-image-shadow: none;
+  --theme-local-adjust-bg: var(--app-surface-2);
+  --theme-local-adjust-border: var(--app-accent);
+  --theme-menu-active-bg: var(--app-surface-active);
+  --theme-menu-active-text: var(--app-text);
+  --theme-menu-bg: var(--app-surface-raised);
+  --theme-menu-border: var(--app-border);
+  --theme-menu-hover: var(--app-surface-hover);
+  --theme-menu-shadow: var(--app-shadow-popover);
+  --theme-menu-text: var(--app-text);
+  --theme-multi-toolbar-bg: var(--app-surface);
+  --theme-scrollbar: var(--app-border-strong);
+  --theme-selection: var(--app-accent);
+  --theme-selection-border: var(--app-accent);
+  --theme-shadow: var(--app-shadow-panel);
+  --theme-viewer-bg: var(--app-bg);
+}
+
+/* 旧组件在新 Shell 中的几何/表面修正。 */
+[data-ui="next"] .viewer-toolbar {
+  height: var(--layout-toolbar);
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
+}
+
+[data-ui="next"] .viewer-toolbar .current-mode {
+  color: var(--app-text-muted);
+  font-size: var(--text-caption);
+}
+
+[data-ui="next"] .viewer-toolbar button {
+  box-shadow: none;
+}
+
+[data-ui="next"] .viewer-toolbar .zoom-value,
+[data-ui="next"] .viewer-toolbar .ab-zoom-value {
+  color: var(--app-text);
+  background: var(--app-surface-2);
+  border-color: var(--app-border);
+  font-size: var(--text-caption);
+}
+
+[data-ui="next"] .viewer-toolbar .transform-action-button,
+[data-ui="next"] .viewer-toolbar .transform-rotate-button {
+  color: var(--app-muted);
+  background: var(--app-surface);
+  border-color: var(--app-border);
+}
+
+[data-ui="next"] .viewer-toolbar .transform-action-button:hover,
+[data-ui="next"] .viewer-toolbar .transform-rotate-button:hover {
+  color: var(--app-text);
+  background: var(--app-surface-hover);
+}
+
+[data-ui="next"] .compare-label,
+[data-ui="next"] .overlay-label {
+  color: var(--app-overlay-text);
+  background: var(--app-overlay);
+}
+
+[data-ui="next"] .compare-label:not(.ab-label-b),
+[data-ui="next"] .overlay-label-a {
+  color: var(--app-accent-contrast);
+  background: var(--app-accent);
+}
+
+[data-ui="next"] .canvas {
+  padding: 0;
+  background: var(--app-canvas);
+}
+
+[data-ui="next"] .sidebar {
+  width: 100%;
+  height: 100%;
+  background: var(--app-surface);
+  border-right: 0;
+}
+
+/* 单图去除旧版 32px 内边距，图片优先占满画布。 */
+[data-ui="next"] .single-view {
+  padding: 0;
+}
+
+/* 左右对比时让图片按画布可用空间尽量放大。 */
+[data-ui="next"] .ab-independent-viewport img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* A/B 工具栏分组与新分段控件保持一致：surface + inset ring，不再用琥珀实底。 */
+[data-ui="next"] .ab-toolbar-portal-center .ab-display-modes,
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes {
+  gap: 2px;
+  padding: 2px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 7px;
+  box-shadow: none;
+}
+
+[data-ui="next"] .ab-toolbar-portal-center .ab-display-modes button,
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button {
+  height: 28px;
+  min-height: 28px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--app-text-muted);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+[data-ui="next"] .ab-toolbar-portal-center .ab-display-modes button:hover:not(.active),
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button:hover:not(.active) {
+  color: var(--app-text);
+  background: var(--app-surface-hover);
+}
+
+[data-ui="next"] .ab-toolbar-portal-center .ab-display-modes button.active,
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button.active,
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button.active.sync,
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button.active.image-a,
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button.active.image-b {
+  color: var(--app-text);
+  background: var(--app-surface-2);
+  box-shadow: inset 0 0 0 1px var(--app-border-strong);
+}
+
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes > span {
+  color: var(--app-text-subtle);
+  font-size: var(--text-caption);
+}
+
+[data-ui="next"] .ab-toolbar-portal-center .ab-toolbar-separator {
+  height: 24px;
+  background: var(--app-border);
+}
+
+/* 文件名改为左下角小胶囊，避免旧版整条渐变底栏压住画面。 */
+[data-ui="next"] .viewer-file-name {
+  right: auto;
+  bottom: 12px;
+  left: 12px;
+  width: auto;
+  max-width: calc(100% - 24px);
+  height: 26px;
+  padding: 0 8px;
+  color: var(--app-overlay-text);
+  background: var(--app-overlay);
+  border: 1px solid color-mix(in srgb, var(--app-overlay-text) 16%, transparent);
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+[data-ui="next"] .ab-overlay-name {
+  max-width: calc(50% - 4rem);
+}
+
+[data-ui="next"] .ab-overlay-name.is-a {
+  right: auto;
+  left: 12px;
+}
+
+[data-ui="next"] .ab-overlay-name.is-b {
+  right: 12px;
+  left: auto;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+/* Tab 信息浮层：文件名下方补充分辨率、比例、大小与修改时间。 */
+[data-ui="next"] .image-info-overlay {
+  height: auto;
+  min-height: 30px;
+  padding: 5px 8px 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  white-space: normal;
+}
+
+[data-ui="next"] .image-info-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 15px;
+}
+
+[data-ui="next"] .image-info-title .file-name-prefix {
+  font-weight: 600;
+}
+
+[data-ui="next"] .image-info-format {
+  flex: 0 0 auto;
+  margin-left: 6px;
+  padding: 0 4px;
+  color: var(--app-overlay-text);
+  border: 1px solid color-mix(in srgb, var(--app-overlay-text) 22%, transparent);
+  border-radius: 3px;
+  font-size: 9px;
+  line-height: 13px;
+  letter-spacing: 0.02em;
+}
+
+[data-ui="next"] .image-info-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 8px;
+  color: color-mix(in srgb, var(--app-overlay-text) 78%, transparent);
+  font-size: 10px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-ui="next"] .image-info-meta > span {
+  white-space: nowrap;
+}
+
+[data-ui="next"] .image-info-overlay.is-compact {
+  min-height: 0;
+  padding: 4px 7px 5px;
+  gap: 1px;
+}
+
+[data-ui="next"] .image-info-overlay.is-compact .image-info-title {
+  font-size: 10px;
+  line-height: 13px;
+}
+
+[data-ui="next"] .image-info-overlay.is-compact .image-info-meta {
+  font-size: 9px;
+  line-height: 12px;
+  gap: 0 6px;
+}
+
+[data-ui="next"] .image-info-overlay.is-compact .image-info-format {
+  margin-left: 4px;
+  padding: 0 3px;
+  font-size: 8px;
+  line-height: 11px;
+}
+
+[data-ui="next"] .ab-overlay-name.is-b .image-info-title,
+[data-ui="next"] .ab-overlay-name.is-b .image-info-meta {
+  justify-content: flex-end;
+}
+
+/* 多图：按原始比例完整显示，3 列自然高度，不再强制正方格。 */
+[data-ui="next"] .multi-compare-shell {
+  width: 100%;
+  min-height: 100%;
+}
+
+[data-ui="next"] .grid-view.multi-compare-view {
+  display: grid;
+  grid-template-columns: repeat(var(--multi-grid-columns, 3), minmax(0, 1fr));
+  align-content: start;
+  padding: 2px !important;
+  gap: 2px !important;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  flex: none;
+}
+
+[data-ui="next"] .grid-view.multi-compare-view .multi-compare-card {
+  width: auto;
+  height: auto;
+  flex: none;
+  border: 1px solid var(--app-border);
+  border-radius: 2px;
+  background: var(--app-canvas);
+}
+
+[data-ui="next"] .grid-view.multi-compare-view .multi-compare-image-area {
+  flex: none;
+  width: 100%;
+  padding: 0;
+}
+
+[data-ui="next"] .grid-view.multi-compare-view .multi-compare-image-area img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+[data-ui="next"] .grid-view.multi-compare-view .multi-compare-card.is-selected {
+  border-color: var(--app-accent);
+  box-shadow: inset 0 0 0 1px var(--app-accent);
+}
+
+[data-ui="next"] .grid-view.multi-compare-view .multi-compare-card.is-local-adjusting {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 1px var(--app-accent);
+}
+
+[data-ui="next"] .grid-view.multi-compare-view .multi-compare-image-area::after {
+  color: var(--app-accent-contrast);
+  background: var(--app-accent);
+  border-color: var(--app-accent);
+}
+
+[data-ui="next"] .grid-view.multi-compare-view .multi-local-zoom {
+  color: var(--app-overlay-text);
+  background: var(--app-overlay);
+  border-color: color-mix(in srgb, var(--app-overlay-text) 16%, transparent);
+}
+
+/* 旋转到接近水平时，B 标签移到下角，避免和 A 同侧。 */
+[data-ui="next"] .overlay-label.is-bottom {
+  top: auto;
+  bottom: 48px;
+}
+
+/* 面板开合与导出结果条的布局过渡。 */
+.wb-inspector {
+  transition:
+    width 200ms ease-out,
+    opacity 200ms ease-out;
+}
+
+.wb-inspector-content {
+  width: var(--layout-inspector);
+}
+
+.wb-filmstrip {
+  transition: height 200ms ease-out;
+}
+
+/* 底栏缩略图排序：拖动时降低透明度，落点用强调色竖线提示。 */
+.wb-filmstrip-item {
+  position: relative;
+}
+
+.wb-filmstrip-item > button {
+  cursor: grab;
+}
+
+.wb-filmstrip-item > button:active {
+  cursor: grabbing;
+}
+
+.wb-filmstrip-item.is-dragging {
+  opacity: 0.45;
+}
+
+.wb-filmstrip-item.is-drop-before::before,
+.wb-filmstrip-item.is-drop-after::after {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  content: "";
+  background: var(--app-accent);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.wb-filmstrip-item.is-drop-before::before {
+  left: -5px;
+}
+
+.wb-filmstrip-item.is-drop-after::after {
+  right: -5px;
+}
+
+.filmstrip-grip {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  color: var(--app-overlay-text);
+  background: var(--app-overlay);
+  border-radius: 3px;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+  pointer-events: none;
+}
+
+.wb-filmstrip-item:hover .filmstrip-grip,
+.wb-filmstrip-item:focus-within .filmstrip-grip {
+  opacity: 0.9;
+}
+
+.export-result-toast {
+  width: min(520px, calc(100vw - 2rem));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-inspector,
+  .wb-filmstrip {
+    transition: none;
+  }
+}
+
+[data-ui="next"] .transform-action-button.is-active {
+  color: var(--app-accent);
+  border-color: var(--app-accent);
+}
+
+.wb-library {
+  transition:
+    width 200ms ease-out,
+    opacity 200ms ease-out;
+}
+
+.wb-library-content {
+  width: 20rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-library {
+    transition: none;
+  }
+}
+
+/* 窄窗口工具栏只保留图标，完整功能名与快捷键仍在 title 中。 */
+@media (max-width: 1280px) {
+  [data-ui="next"] .viewer-toolbar .transform-action-button span,
+  [data-ui="next"] .viewer-toolbar .file-name-toggle span {
+    display: none;
+  }
+
+  [data-ui="next"] .viewer-toolbar .transform-action-button,
+  [data-ui="next"] .viewer-toolbar .file-name-toggle {
+    padding-inline: 6px;
+  }
+}
+
+@media (max-width: 1280px) {
+  [data-ui="next"] .ab-toolbar-portal-center {
+    gap: 6px;
+  }
+
+  [data-ui="next"] .ab-toolbar-portal-center .ab-display-modes,
+  [data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes {
+    gap: 0;
+  }
+
+  [data-ui="next"] .ab-toolbar-portal-center .ab-display-modes button,
+  [data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  [data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes > span,
+  [data-ui="next"] .ab-toolbar-portal-center .ab-toolbar-separator {
+    display: none;
+  }
+}
+
+.export-result-progress {
+  height: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--app-surface);
+}
+
+.export-result-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--app-accent);
+  animation: export-result-countdown linear forwards;
+}
+
+@keyframes export-result-countdown {
+  from {
+    width: 100%;
+  }
+
+  to {
+    width: 0%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .export-result-progress-fill {
+    width: 100%;
+    animation: none;
+  }
+}

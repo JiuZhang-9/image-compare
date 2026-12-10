@@ -18,6 +18,7 @@ describe("ViewerToolbar transform actions", () => {
   it("visually and semantically distinguishes rotate from reset", async () => {
     const user = userEvent.setup();
     const onRotate = vi.fn();
+    const onRotateCounterClockwise = vi.fn();
     const onReset = vi.fn();
     const onToggleFileNames = vi.fn();
 
@@ -31,6 +32,12 @@ describe("ViewerToolbar transform actions", () => {
           onZoomIn={vi.fn()}
           onReset={onReset}
           onRotate={onRotate}
+          onRotateCounterClockwise={onRotateCounterClockwise}
+          onFit={vi.fn()}
+          flipX={false}
+          flipY={false}
+          onFlipHorizontal={vi.fn()}
+          onFlipVertical={vi.fn()}
           showFileNames={true}
           onToggleFileNames={onToggleFileNames}
         />
@@ -40,12 +47,19 @@ describe("ViewerToolbar transform actions", () => {
     const rotate = screen.getByRole("button", {
       name: "Rotate clockwise 90°",
     });
-    const reset = screen.getAllByRole("button", { name: "Reset" }).at(-1);
+    const reset = screen.getByRole("button", { name: /Reset current transform/ });
 
     expect(rotate.classList.contains("transform-rotate-button")).toBe(true);
     expect(rotate.textContent).toContain("Rotate 90°");
+    expect(rotate.getAttribute("title")).toContain("R");
+    expect(rotate.getAttribute("title")).toContain("Ctrl+R 180°");
     expect(reset?.classList.contains("transform-reset-button")).toBe(true);
-    expect(reset?.textContent).toContain("Reset");
+    expect(reset?.textContent).toContain("Reset transform");
+    expect(reset?.getAttribute("title")).toContain("0");
+    expect(screen.getByRole("button", { name: "Hide image info" })).toHaveAttribute(
+      "title",
+      "Hide image info · Tab",
+    );
     expect(
       screen.getByRole("button", {
         name: "Reset current view: Zoom 125%, Rotation 90°",
@@ -60,14 +74,16 @@ describe("ViewerToolbar transform actions", () => {
     ).toBe("polite");
     expect(screen.getByText("125% · 90°")).toBeDefined();
 
-    await user.click(screen.getByRole("button", { name: "Hide file names" }));
+    await user.click(screen.getByRole("button", { name: "Hide image info" }));
 
     await user.click(rotate);
+    await user.click(screen.getByRole("button", { name: "Rotate counterclockwise 90°" }));
     if (reset) {
       await user.click(reset);
     }
 
     expect(onRotate).toHaveBeenCalledOnce();
+    expect(onRotateCounterClockwise).toHaveBeenCalledOnce();
     expect(onReset).toHaveBeenCalledOnce();
     expect(onToggleFileNames).toHaveBeenCalledOnce();
   });

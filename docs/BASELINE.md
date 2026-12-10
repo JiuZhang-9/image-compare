@@ -1,6 +1,31 @@
-# 版本冻结记录 · v1.3.0-team.0
+# 版本冻结记录
 
 > 本文件记录准备期基线的可重复环境与验证结果。每次发版新建对应章节。
+
+## v1.3.0-team.11
+
+| 项       | 值                                                               |
+| -------- | ---------------------------------------------------------------- |
+| 版本     | `1.3.0-team.11`                                                  |
+| Git tag  | `v1.3.0-team.11`（annotated）                                    |
+| Commit   | 以 `v1.3.0-team.11` tag 指向的提交为准                           |
+| 分支     | `main`                                                           |
+| 仓库     | `JiuZhang-9/image-compare`（public）                             |
+| 冻结日期 | 2026-12-10                                                       |
+| 主要变更 | 底栏排序、Tab 信息浮层、属性栏扩展、右键重命名、导出文件名自定义 |
+
+### 验证结果
+
+| 项                       | 结果                                                            |
+| ------------------------ | --------------------------------------------------------------- |
+| `npm run check`          | 通过（format / lint / strict tsc / UI 规范 / 188 单测 / build） |
+| `npm run e2e`            | 26/26 通过（含新增 workbench 排序/重命名/信息浮层/导出名）      |
+| `npm run smoke:electron` | 通过                                                            |
+| Windows 安装包           | 构建通过，`D:\Temp\image-compare-release-1.3.0-team.11`         |
+| `npm run smoke:packaged` | 通过（约 109 MB 安装包）                                        |
+| 自动更新资产             | `latest.yml`、`.blockmap`、`WINDOWS_SHA256SUMS.txt` 已生成      |
+
+## v1.3.0-team.0 · 准备期基线
 
 ## 标识
 

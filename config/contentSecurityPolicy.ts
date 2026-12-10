@@ -12,8 +12,8 @@ const BASE_DIRECTIVES = [
 
 export function getContentSecurityPolicy(isDevelopment: boolean) {
   const connectSource = isDevelopment
-    ? "connect-src 'self' ws://127.0.0.1:5173"
-    : "connect-src 'self'";
+    ? "connect-src 'self' blob: ws://127.0.0.1:5173"
+    : "connect-src 'self' blob:";
 
   return [...BASE_DIRECTIVES, connectSource].join("; ") + ";";
 }

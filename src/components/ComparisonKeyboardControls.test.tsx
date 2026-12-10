@@ -27,13 +27,33 @@ function addToolbarTargets() {
 
 function ABCompareHarness() {
   const [showFileNames, setShowFileNames] = useState(true);
+  const [compareMode, setCompareMode] = useState<"side" | "overlay">("side");
+  const [comparePosition, setComparePosition] = useState(50);
+  const [compareAngle, setCompareAngle] = useState(0);
+  const [comparePivot, setComparePivot] = useState({ x: 0.5, y: 0.5 });
 
   return (
     <ABCompareView
       imageA={images[0]}
       imageB={images[1]}
+      compareMode={compareMode}
+      onCompareModeChange={setCompareMode}
+      comparePosition={comparePosition}
+      onComparePositionChange={setComparePosition}
+      compareAngle={compareAngle}
+      comparePivot={comparePivot}
+      onCompareAngleChange={setCompareAngle}
+      onCompareRotate={setCompareAngle}
+      onComparePivotChange={setComparePivot}
+      onCompareRestore={(position, angle, pivot) => {
+        setComparePosition(position);
+        setCompareAngle(angle);
+        setComparePivot(pivot);
+      }}
       showFileNames={showFileNames}
       onToggleFileNames={() => setShowFileNames((current) => !current)}
+      onSwapImages={() => undefined}
+      imagesMetadata={{}}
     />
   );
 }
@@ -44,7 +64,11 @@ function MultiCompareHarness() {
   return (
     <MultiCompareView
       images={images}
+      metadata={{}}
+      selectedImageId={images[0].id}
       showFileNames={showFileNames}
+      onSelectImage={() => undefined}
+      onOpenImage={() => undefined}
       onToggleFileNames={() => setShowFileNames((current) => !current)}
     />
   );
@@ -84,14 +108,14 @@ describe("comparison keyboard controls", () => {
       screen
         .getByRole("img", { name: "first.png" })
         .closest(".ab-independent-viewport")
-        ?.querySelector(".viewer-file-name")?.textContent,
-    ).toBe("first.png");
+        ?.querySelector(".viewer-file-name .image-info-title")?.textContent,
+    ).toContain("first.png");
 
-    await user.click(screen.getByRole("button", { name: "Hide file names" }));
+    await user.click(screen.getByRole("button", { name: "Hide image info" }));
     expect(document.querySelector(".viewer-file-name")).toBeNull();
     expect(
       screen
-        .getByRole("button", { name: "Show file names" })
+        .getByRole("button", { name: "Show image info" })
         .getAttribute("aria-pressed"),
     ).toBe("false");
 
@@ -121,7 +145,11 @@ describe("comparison keyboard controls", () => {
     expect(
       screen.getByRole("button", { name: "Adjust A" }).getAttribute("aria-pressed"),
     ).toBe("true");
-    await user.keyboard("r");
+    await user.click(
+      screen.getByRole("button", {
+        name: "Rotate current target clockwise by 90°",
+      }),
+    );
     expect(screen.getByRole("img", { name: "first.png" }).style.transform).toContain(
       "rotate(90deg)",
     );
@@ -146,29 +174,27 @@ describe("comparison keyboard controls", () => {
 
     expect(grid?.dataset.layoutColumns).toBe("3");
     expect(grid?.dataset.layoutRows).toBe("1");
-    expect(grid?.style.getPropertyValue("--multi-grid-card-basis")).toContain(
-      "33.333333%",
-    );
-    expect(grid?.style.getPropertyValue("--multi-grid-card-height")).toContain("100%");
+    expect(grid?.style.getPropertyValue("--multi-grid-columns")).toBe("3");
 
     for (const image of screen.getAllByRole("img")) {
       expect(image.getAttribute("loading")).toBe("lazy");
       expect(image.getAttribute("decoding")).toBe("async");
       expect(
-        image.closest(".multi-compare-image-area")?.querySelector(".grid-card-name")
-          ?.textContent,
-      ).toBe(image.getAttribute("alt"));
+        image
+          .closest(".multi-compare-image-area")
+          ?.querySelector(".grid-card-name .image-info-title")?.textContent,
+      ).toContain(image.getAttribute("alt"));
     }
 
     const fileNameToggle = screen.getByRole("button", {
-      name: "Hide file names",
+      name: "Hide image info",
     });
 
     expect(fileNameToggle.getAttribute("aria-pressed")).toBe("true");
     await user.click(fileNameToggle);
     expect(
       screen
-        .getByRole("button", { name: "Show file names" })
+        .getByRole("button", { name: "Show image info" })
         .getAttribute("aria-pressed"),
     ).toBe("false");
     expect(document.querySelector(".grid-card-name")).toBeNull();

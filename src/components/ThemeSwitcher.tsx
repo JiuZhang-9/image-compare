@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, CloudSun, Moon, Sun } from "lucide-react";
+import { Check, ChevronDown, Moon, Sun } from "lucide-react";
+import type { Theme } from "@/types";
 import { useI18n } from "@/useI18n";
-
-type Theme = "dark" | "gray" | "light";
 
 interface ThemeSwitcherProps {
   theme: Theme;
@@ -14,11 +13,6 @@ const themeOptions = [
     value: "dark",
     labelKey: "theme.dark",
     icon: Moon,
-  },
-  {
-    value: "gray",
-    labelKey: "theme.gray",
-    icon: CloudSun,
   },
   {
     value: "light",

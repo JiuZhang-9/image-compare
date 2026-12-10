@@ -1,14 +1,10 @@
 const DEFAULT_GRID_GAP = 2;
 const DEFAULT_MIN_CARD_WIDTH = 220;
-const DEFAULT_MIN_CARD_HEIGHT = 180;
-
-function formatCssNumber(value: number) {
-  return Number(value.toFixed(6));
-}
 
 /**
  * Keep the common comparison sets visually balanced instead of allowing
  * auto-fill to leave a single card aligned to the left of the last row.
+ * Desktop caps at three columns so images stay large enough to inspect.
  */
 export function getPreferredMultiGridColumns(imageCount: number) {
   if (imageCount <= 0) {
@@ -23,33 +19,13 @@ export function getPreferredMultiGridColumns(imageCount: number) {
     return 2;
   }
 
-  if (imageCount <= 6) {
-    return 3;
-  }
-
-  if (imageCount <= 8) {
-    return 4;
-  }
-
-  return Math.ceil(Math.sqrt(imageCount));
+  return 3;
 }
 
 /**
- * The minimum width makes cards wrap on narrow viewers. The flex container
- * centers every row, so a partial final row remains centered automatically.
+ * The minimum width makes cards wrap on narrow viewers. The grid keeps every
+ * row aligned, so a partial final row stays at the start of the row.
  */
-export function getMultiGridCardBasis(
-  columns: number,
-  gap = DEFAULT_GRID_GAP,
-  minCardWidth = DEFAULT_MIN_CARD_WIDTH,
-) {
-  const safeColumns = Math.max(1, Math.floor(columns));
-  const percentage = formatCssNumber(100 / safeColumns);
-  const gapShare = formatCssNumber((gap * Math.max(0, safeColumns - 1)) / safeColumns);
-
-  return `min(100%, max(${minCardWidth}px, calc(${percentage}% - ${gapShare}px)))`;
-}
-
 export function getResponsiveMultiGridColumns(
   imageCount: number,
   containerWidth: number,
@@ -69,16 +45,4 @@ export function getResponsiveMultiGridColumns(
   );
 
   return Math.min(preferredColumns, fittingColumns);
-}
-
-export function getMultiGridCardHeight(
-  rows: number,
-  gap = DEFAULT_GRID_GAP,
-  minCardHeight = DEFAULT_MIN_CARD_HEIGHT,
-) {
-  const safeRows = Math.max(1, Math.floor(rows));
-  const percentage = formatCssNumber(100 / safeRows);
-  const gapShare = formatCssNumber((gap * Math.max(0, safeRows - 1)) / safeRows);
-
-  return `min(100%, max(${minCardHeight}px, calc(${percentage}% - ${gapShare}px)))`;
 }

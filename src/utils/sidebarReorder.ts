@@ -19,3 +19,29 @@ export function getDragAutoScrollAmount(pointerY: number, top: number, bottom: n
 
   return 0;
 }
+
+export function getHorizontalDragAutoScrollAmount(
+  pointerX: number,
+  left: number,
+  right: number,
+) {
+  const width = right - left;
+
+  if (width <= 0) {
+    return 0;
+  }
+
+  const edgeZone = Math.min(72, width / 4);
+  const distanceFromLeft = pointerX - left;
+  const distanceFromRight = right - pointerX;
+
+  if (distanceFromLeft < edgeZone) {
+    return -Math.ceil(6 + 18 * (1 - distanceFromLeft / edgeZone));
+  }
+
+  if (distanceFromRight < edgeZone) {
+    return Math.ceil(6 + 18 * (1 - distanceFromRight / edgeZone));
+  }
+
+  return 0;
+}

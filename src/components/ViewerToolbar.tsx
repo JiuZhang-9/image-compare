@@ -1,7 +1,11 @@
 import {
+  FlipHorizontal,
+  FlipVertical,
   Grid3X3,
   Image as ImageIcon,
   Maximize,
+  RefreshCcw,
+  RotateCcw,
   RotateCw,
   ZoomIn,
   ZoomOut,
@@ -18,6 +22,12 @@ type Props = {
   onZoomIn: () => void;
   onReset: () => void;
   onRotate: () => void;
+  onRotateCounterClockwise: () => void;
+  onFit: () => void;
+  flipX: boolean;
+  flipY: boolean;
+  onFlipHorizontal: () => void;
+  onFlipVertical: () => void;
   showFileNames: boolean;
   onToggleFileNames: () => void;
 };
@@ -30,6 +40,12 @@ export default function ViewerToolbar({
   onZoomIn,
   onReset,
   onRotate,
+  onRotateCounterClockwise,
+  onFit,
+  flipX,
+  flipY,
+  onFlipHorizontal,
+  onFlipVertical,
   showFileNames,
   onToggleFileNames,
 }: Props) {
@@ -64,7 +80,7 @@ export default function ViewerToolbar({
         <button
           type="button"
           onClick={onZoomOut}
-          title={t("zoomOut")}
+          title={`${t("zoomOut")} · - / Ctrl+Q`}
           aria-label={t("zoomOut")}
         >
           <ZoomOut size={18} />
@@ -74,7 +90,7 @@ export default function ViewerToolbar({
           type="button"
           className="zoom-value"
           onClick={onReset}
-          title={`${t("resetView")}: ${zoom}% · ${rotation}°`}
+          title={`${t("resetView")} · 0 (${zoom}% · ${rotation}°)`}
           aria-label={`${t("resetView")}: ${t("zoomLabel")} ${zoom}%, ${t("rotationAngle")} ${rotation}°`}
           aria-live="polite"
           aria-atomic="true"
@@ -85,7 +101,7 @@ export default function ViewerToolbar({
         <button
           type="button"
           onClick={onZoomIn}
-          title={t("zoomIn")}
+          title={`${t("zoomIn")} · + / Ctrl+E`}
           aria-label={t("zoomIn")}
         >
           <ZoomIn size={18} />
@@ -99,8 +115,21 @@ export default function ViewerToolbar({
           <button
             type="button"
             className="transform-action-button transform-rotate-button"
+            onClick={onRotateCounterClockwise}
+            title={`${t("rotateCounterClockwise")} 90° · Alt+R`}
+            aria-label={`${t("rotateCounterClockwise")} 90°`}
+          >
+            <RotateCcw size={16} />
+            <span>-90°</span>
+          </button>
+        )}
+
+        {viewMode === "single" && (
+          <button
+            type="button"
+            className="transform-action-button transform-rotate-button"
             onClick={onRotate}
-            title={`${t("rotateClockwise")} 90° (R)`}
+            title={`${t("rotateClockwise")} 90° · R / Shift+R 45° / Ctrl+R 180°`}
             aria-label={`${t("rotateClockwise")} 90°`}
           >
             <RotateCw size={16} />
@@ -108,15 +137,54 @@ export default function ViewerToolbar({
           </button>
         )}
 
+        {viewMode === "single" && (
+          <button
+            type="button"
+            className={`transform-action-button transform-mirror-button${flipX ? " is-active" : ""}`}
+            onClick={onFlipHorizontal}
+            title={`${t("mirrorHorizontal")} · D`}
+            aria-label={t("mirrorHorizontal")}
+            aria-pressed={flipX}
+          >
+            <FlipHorizontal size={16} />
+            <span>{t("mirrorHorizontalShort")}</span>
+          </button>
+        )}
+
+        {viewMode === "single" && (
+          <button
+            type="button"
+            className={`transform-action-button transform-mirror-button${flipY ? " is-active" : ""}`}
+            onClick={onFlipVertical}
+            title={`${t("mirrorVertical")} · Ctrl+D`}
+            aria-label={t("mirrorVertical")}
+            aria-pressed={flipY}
+          >
+            <FlipVertical size={16} />
+            <span>{t("mirrorVerticalShort")}</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          className="transform-action-button transform-fit-button"
+          onClick={onFit}
+          title={`${t("fitToWindow")} · F`}
+          aria-label={t("fitToWindow")}
+        >
+          <Maximize size={17} />
+          <span>{t("fitToWindow")}</span>
+        </button>
+
         <button
           type="button"
           className="transform-action-button transform-reset-button"
           onClick={onReset}
-          title={t("reset")}
-          aria-label={t("reset")}
+          title={`${t("resetTransformTitle")} · 0`}
+          aria-label={t("resetTransformTitle")}
         >
-          <Maximize size={17} />
-          <span>{t("reset")}</span>
+          <RefreshCcw size={16} />
+          <span>{t("resetTransformShort")}</span>
         </button>
       </div>
     </div>

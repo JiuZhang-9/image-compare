@@ -58,3 +58,9 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+.video_agent/
+
+# design review captures are regenerated locally
+docs/design/*.png
+docs/design/prototype-01/export-*.png
+docs/design/prototype-01/shot-*.png

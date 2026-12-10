@@ -3,6 +3,8 @@ export type TransformState = {
   x: number;
   y: number;
   rotation: number;
+  flipX: boolean;
+  flipY: boolean;
 };
 
 export const DEFAULT_TRANSFORM: TransformState = {
@@ -10,6 +12,8 @@ export const DEFAULT_TRANSFORM: TransformState = {
   x: 0,
   y: 0,
   rotation: 0,
+  flipX: false,
+  flipY: false,
 };
 
 export function clampZoom(value: number) {
@@ -33,6 +37,8 @@ export function zoomAtPoint(
     x: pointerX - (pointerX - current.x) * scaleRatio,
     y: pointerY - (pointerY - current.y) * scaleRatio,
     rotation: current.rotation,
+    flipX: current.flipX,
+    flipY: current.flipY,
   };
 }
 
@@ -47,5 +53,7 @@ export function composeTransforms(
     x: globalTransform.x + localTransform.x * globalScale,
     y: globalTransform.y + localTransform.y * globalScale,
     rotation: (globalTransform.rotation + localTransform.rotation) % 360,
+    flipX: globalTransform.flipX !== localTransform.flipX,
+    flipY: globalTransform.flipY !== localTransform.flipY,
   };
 }

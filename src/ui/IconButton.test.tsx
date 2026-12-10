@@ -14,7 +14,7 @@ describe("IconButton", () => {
     const button = screen.getByRole("button", { name: "关闭" });
 
     expect(button).toHaveAttribute("title", "关闭");
-    expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(button).not.toHaveAttribute("aria-pressed");
   });
 
   it("reflects the active state", () => {

@@ -7,8 +7,25 @@ import {
   type SetStateAction,
 } from "react";
 import { createPortal } from "react-dom";
-import { Columns2, Layers3, Maximize, Minus, Plus, RotateCw } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Columns2,
+  Download,
+  Film,
+  FlipHorizontal,
+  FlipVertical,
+  Layers3,
+  Maximize,
+  Minus,
+  Plus,
+  RefreshCcw,
+  RefreshCw,
+  RotateCcw,
+  RotateCw,
+} from "lucide-react";
 import { useI18n } from "@/useI18n";
+import { useElementSize } from "@/hooks/useElementSize";
+import type { ImageMetadata } from "@/hooks/useImageMetadata";
 import type { LocalImage } from "@/types";
 import { hasSameDisplayImage } from "@/utils/imageDisplay";
 import {
@@ -18,9 +35,41 @@ import {
   type TransformState,
   zoomAtPoint,
 } from "@/utils/imageTransforms";
-import { getTransformKeyboardAction, isTextEditingTarget } from "@/utils/viewerKeyboard";
+import {
+  getRotationDegrees,
+  getTransformKeyboardAction,
+  isTextEditingTarget,
+} from "@/utils/viewerKeyboard";
+import {
+  applyDividerRotationDrag,
+  getDividerDragCursor,
+  getDividerDragMode,
+  getOverlayClipPath,
+  type DividerDragMode,
+} from "@/utils/splitGeometry";
+import { Button, Dialog, SplitDivider } from "@/ui";
+import {
+  canvasToPngBlob,
+  createComparisonCanvas,
+  createComparisonGif,
+  createComparisonVideo,
+  getExportFileName,
+  loadComparisonImages,
+  saveExportBlob,
+  type AnimationFormat,
+  type ExportBackground,
+  type ExportLayout,
+  type ExportNamePosition,
+} from "@/utils/exportComparison";
+import { openLocalPath, showLocalPathInFolder } from "@/utils/imageClipboard";
+import {
+  DEFAULT_EXPORT_SETTINGS,
+  ExportDialog,
+  type ExportSettings,
+} from "./ExportDialog";
+import { ExportResult } from "./ExportResult";
 import FileNameToggle from "./FileNameToggle";
-import FileNameOverlay from "./FileNameOverlay";
+import ImageInfoOverlay from "./ImageInfoOverlay";
 
 type CompareMode = "side" | "overlay";
 type OperationMode = "sync" | "a" | "b";
@@ -34,9 +83,28 @@ type DragState = {
   operationMode: OperationMode;
 };
 
-type DividerDragState = {
+type RotationDragState = {
   pointerId: number;
-  stage: HTMLElement;
+  startY: number;
+  anchorAngle: number;
+  mode: DividerDragMode;
+};
+
+type CompareSnapshot = {
+  globalTransform: TransformState;
+  transformAState: ImageTransformState;
+  transformBState: ImageTransformState;
+  position: number;
+  angle: number;
+  pivot: { x: number; y: number };
+};
+
+type MiddleDragState = {
+  pointerId: number;
+  anchorX: number;
+  anchorY: number;
+  axis: "horizontal" | "vertical";
+  pivot: { x: number; y: number };
 };
 
 type ImageTransformState = {
@@ -47,31 +115,131 @@ type ImageTransformState = {
 type Props = {
   imageA: LocalImage | null;
   imageB: LocalImage | null;
+  compareMode: CompareMode;
+  onCompareModeChange: (mode: CompareMode) => void;
+  comparePosition: number;
+  onComparePositionChange: (position: number) => void;
+  compareAngle: number;
+  comparePivot: { x: number; y: number };
+  onCompareAngleChange: (angle: number) => void;
+  onCompareRotate: (angle: number) => void;
+  onComparePivotChange: (pivot: { x: number; y: number }) => void;
+  onCompareRestore: (
+    position: number,
+    angle: number,
+    pivot: { x: number; y: number },
+  ) => void;
+  onStageSizeChange?: (size: { width: number; height: number }) => void;
   onHelpChange?: (help: string) => void;
   showFileNames: boolean;
   onToggleFileNames: () => void;
+  onSwapImages: () => void;
+  imagesMetadata: Record<string, ImageMetadata>;
   onImageLoadError?: (imageId: string) => void;
 };
 
 function ABCompareView({
   imageA,
   imageB,
+  compareMode,
+  onCompareModeChange,
+  comparePosition,
+  onComparePositionChange,
+  compareAngle,
+  comparePivot,
+  onCompareAngleChange,
+  onCompareRotate,
+  onComparePivotChange,
+  onCompareRestore,
+  onStageSizeChange,
   onHelpChange,
   showFileNames,
   onToggleFileNames,
+  onSwapImages,
+  imagesMetadata,
   onImageLoadError,
 }: Props) {
   const { t } = useI18n();
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const overlayStageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
-  const dividerDragRef = useRef<DividerDragState | null>(null);
+  const rotationDragRef = useRef<RotationDragState | null>(null);
+  const middleDragRef = useRef<MiddleDragState | null>(null);
+  const comparePositionRef = useRef(comparePosition);
+  const compareAngleRef = useRef(compareAngle);
+  const undoStackRef = useRef<CompareSnapshot[]>([]);
 
-  const [compareMode, setCompareMode] = useState<CompareMode>("side");
+  useEffect(() => {
+    comparePositionRef.current = comparePosition;
+  }, [comparePosition]);
+
+  useEffect(() => {
+    compareAngleRef.current = compareAngle;
+  }, [compareAngle]);
+
+  useEffect(() => {
+    undoStackRef.current = [];
+  }, [imageA?.id, imageB?.id]);
 
   const [operationMode, setOperationMode] = useState<OperationMode>("sync");
+  const [isMiddleDragging, setIsMiddleDragging] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const contextMenuRef = useRef<HTMLDivElement | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [quickGifConfirmOpen, setQuickGifConfirmOpen] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
+  const [exportStatus, setExportStatus] = useState("");
+  const [savedExportPath, setSavedExportPath] = useState("");
+  const [exportSettings, setExportSettings] = useState<ExportSettings>(() => ({
+    ...DEFAULT_EXPORT_SETTINGS,
+    layout: compareMode,
+  }));
+  const canOpenExport = Boolean(window.electronAPI);
 
-  const [comparePosition, setComparePosition] = useState(50);
+  useEffect(() => {
+    setExportSettings((current) => ({ ...current, layout: compareMode }));
+  }, [compareMode]);
+
+  useEffect(() => {
+    if (!contextMenu) {
+      return;
+    }
+
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (contextMenuRef.current?.contains(event.target as Node)) {
+        return;
+      }
+
+      setContextMenu(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setContextMenu(null);
+      }
+    };
+    const closeMenu = () => setContextMenu(null);
+
+    window.addEventListener("pointerdown", closeOnOutsidePointer, true);
+    window.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("blur", closeMenu);
+    window.addEventListener("resize", closeMenu);
+
+    return () => {
+      window.removeEventListener("pointerdown", closeOnOutsidePointer, true);
+      window.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("blur", closeMenu);
+      window.removeEventListener("resize", closeMenu);
+    };
+  }, [contextMenu]);
+
+  const stageSize = useElementSize(overlayStageRef, compareMode === "overlay");
+  const rootSize = useElementSize(rootRef);
+
+  useEffect(() => {
+    onStageSizeChange?.({ width: stageSize.width, height: stageSize.height });
+  }, [onStageSizeChange, stageSize.height, stageSize.width]);
 
   /*
    * globalTransform：同步变换。
@@ -147,6 +315,8 @@ function ABCompareView({
       `${t("current")}: ${operationDescription}`,
       t("wheelZoom"),
       t("dragToPan"),
+      t("rotateDividerHint"),
+      t("compareContextHint"),
       t("switchBackToSync"),
       t("compareKeyboardHelp"),
     ].join(" | ");
@@ -258,7 +428,44 @@ function ABCompareView({
     }));
   }
 
+  function pushCompareUndo() {
+    undoStackRef.current.push({
+      globalTransform: { ...globalTransform },
+      transformAState: {
+        imageId: transformAState.imageId,
+        transform: { ...transformAState.transform },
+      },
+      transformBState: {
+        imageId: transformBState.imageId,
+        transform: { ...transformBState.transform },
+      },
+      position: comparePosition,
+      angle: compareAngle,
+      pivot: comparePivot,
+    });
+
+    if (undoStackRef.current.length > 30) {
+      undoStackRef.current.shift();
+    }
+  }
+
+  function undoCompareReset() {
+    const snapshot = undoStackRef.current.pop();
+
+    if (!snapshot) {
+      return;
+    }
+
+    setGlobalTransform(snapshot.globalTransform);
+    setTransformAState(snapshot.transformAState);
+    setTransformBState(snapshot.transformBState);
+    onCompareRestore(snapshot.position, snapshot.angle, snapshot.pivot);
+    setIsPanning(false);
+  }
+
   function resetCurrentTransform() {
+    pushCompareUndo();
+
     if (operationMode === "a") {
       setTransformA(DEFAULT_TRANSFORM);
       return;
@@ -272,21 +479,42 @@ function ABCompareView({
     setGlobalTransform(DEFAULT_TRANSFORM);
   }
 
+  function fitCurrentTransform() {
+    pushCompareUndo();
+    updateOperationTransform((current) => ({
+      ...current,
+      zoom: 100,
+      x: 0,
+      y: 0,
+    }));
+  }
+
   function resetAllTransforms() {
+    pushCompareUndo();
     setGlobalTransform(DEFAULT_TRANSFORM);
     setTransformA(DEFAULT_TRANSFORM);
     setTransformB(DEFAULT_TRANSFORM);
-    setComparePosition(50);
+    onComparePositionChange(50);
+    onCompareAngleChange(0);
     setIsPanning(false);
 
     dragRef.current = null;
-    dividerDragRef.current = null;
+    rotationDragRef.current = null;
+    middleDragRef.current = null;
+    setIsMiddleDragging(false);
   }
 
-  function rotateCurrentTransform() {
+  function rotateCurrentTransform(degrees = 90) {
     updateOperationTransform((current) => ({
       ...current,
-      rotation: (current.rotation + 90) % 360,
+      rotation: (current.rotation + degrees + 360) % 360,
+    }));
+  }
+
+  function toggleFlip(axis: "x" | "y") {
+    updateOperationTransform((current) => ({
+      ...current,
+      ...(axis === "x" ? { flipX: !current.flipX } : { flipY: !current.flipY }),
     }));
   }
 
@@ -296,7 +524,33 @@ function ABCompareView({
         return;
       }
 
-      const action = getTransformKeyboardAction(event.key);
+      const modified = event.ctrlKey || event.metaKey;
+
+      if (modified && event.key.toLowerCase() === "e" && !exportOpen) {
+        event.preventDefault();
+
+        if (exportBusy) {
+          return;
+        }
+
+        setSavedExportPath("");
+        setExportStatus("");
+
+        if (event.shiftKey) {
+          setQuickGifConfirmOpen(true);
+        } else {
+          setExportOpen(true);
+        }
+
+        return;
+      }
+
+      const action = getTransformKeyboardAction(event.key, {
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        shiftKey: event.shiftKey,
+        altKey: event.altKey,
+      });
 
       if (!action) {
         return;
@@ -314,15 +568,45 @@ function ABCompareView({
         return;
       }
 
-      if (action === "reset-view") {
-        updateOperationTransform(() => DEFAULT_TRANSFORM);
+      if (action === "undo") {
+        undoCompareReset();
         return;
       }
 
-      updateOperationTransform((current) => ({
-        ...current,
-        rotation: (current.rotation + 90) % 360,
-      }));
+      if (action === "flip-horizontal") {
+        toggleFlip("x");
+        return;
+      }
+
+      if (action === "flip-vertical") {
+        toggleFlip("y");
+        return;
+      }
+
+      if (action === "rotate-clockwise" || action === "rotate-counter-clockwise") {
+        const degrees = getRotationDegrees(event);
+        const step = action === "rotate-clockwise" ? degrees : -degrees;
+
+        updateOperationTransform((current) => ({
+          ...current,
+          rotation: (current.rotation + step + 360) % 360,
+        }));
+        return;
+      }
+
+      if (action === "fit-view") {
+        fitCurrentTransform();
+        return;
+      }
+
+      if (action === "reset-all") {
+        resetAllTransforms();
+        return;
+      }
+
+      if (action === "reset-view") {
+        resetCurrentTransform();
+      }
     }
 
     window.addEventListener("keydown", handleKeyDown);
@@ -330,10 +614,292 @@ function ABCompareView({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [updateOperationTransform]);
+  }, [
+    exportBusy,
+    exportOpen,
+    exportSettings,
+    imageA,
+    imageB,
+    onCompareAngleChange,
+    onComparePositionChange,
+    onCompareRestore,
+    onCompareRotate,
+    fitCurrentTransform,
+    resetAllTransforms,
+    resetCurrentTransform,
+    rootSize.height,
+    rootSize.width,
+    setTransformA,
+    setTransformB,
+    undoCompareReset,
+    updateOperationTransform,
+  ]);
+
+  useEffect(() => {
+    if (!contextMenu) {
+      return;
+    }
+
+    const closeMenu = () => setContextMenu(null);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeMenu();
+      }
+    };
+
+    window.addEventListener("pointerdown", closeMenu);
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      window.removeEventListener("pointerdown", closeMenu);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [contextMenu]);
+
+  useEffect(() => {
+    if (!exportStatus || exportBusy || exportOpen || savedExportPath) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => setExportStatus(""), 4000);
+
+    return () => window.clearTimeout(timer);
+  }, [exportBusy, exportOpen, exportStatus, savedExportPath]);
+
+  function exportOptions(
+    layout: ExportLayout,
+    background: ExportBackground,
+    showNames: boolean,
+    showBadges: boolean,
+    namePosition: ExportNamePosition,
+  ) {
+    return {
+      layout,
+      background,
+      showNames,
+      showBadges,
+      namePosition,
+      dividerWidth: exportSettings.dividerWidth,
+      width: rootSize.width,
+      height: rootSize.height,
+      position: comparePositionRef.current,
+      angle: compareAngleRef.current,
+      pivot: comparePivot,
+      transformA: composeTransforms(globalTransform, transformA),
+      transformB: composeTransforms(globalTransform, transformB),
+    };
+  }
+
+  async function exportImage(
+    layout: ExportLayout,
+    background: ExportBackground,
+    showNames: boolean,
+    showBadges: boolean,
+    namePosition: ExportNamePosition,
+    fileName = "",
+  ) {
+    if (!imageA || !imageB || rootSize.width <= 0 || rootSize.height <= 0) {
+      return;
+    }
+
+    setExportBusy(true);
+    setExportProgress(0.1);
+    setSavedExportPath("");
+    setExportStatus(t("exporting"));
+
+    try {
+      const images = await loadComparisonImages(imageA, imageB);
+      setExportProgress(0.4);
+      const canvas = createComparisonCanvas(
+        images,
+        exportOptions(layout, background, showNames, showBadges, namePosition),
+      );
+      const blob = await canvasToPngBlob(canvas);
+      setExportProgress(0.9);
+      const savedPath = await saveExportBlob(
+        blob,
+        getExportFileName(images, layout, "png", fileName),
+        "png",
+      );
+
+      if (savedPath) {
+        setSavedExportPath(savedPath);
+        setExportStatus(t("exportSaved"));
+      } else {
+        setExportStatus("");
+      }
+    } catch (error) {
+      setExportStatus(`${t("exportFailed")}: ${describeExportError(error)}`);
+    } finally {
+      setExportBusy(false);
+      setExportProgress(0);
+    }
+  }
+
+  async function exportVideo(
+    background: ExportBackground,
+    showNames: boolean,
+    showBadges: boolean,
+    namePosition: ExportNamePosition,
+    format: AnimationFormat,
+    durationSeconds: number,
+    fileName = "",
+  ) {
+    if (!imageA || !imageB || rootSize.width <= 0 || rootSize.height <= 0) {
+      return;
+    }
+
+    setExportBusy(true);
+    setExportProgress(0);
+    setSavedExportPath("");
+    setExportStatus(t("exporting"));
+
+    try {
+      const images = await loadComparisonImages(imageA, imageB);
+      const blob =
+        format === "gif"
+          ? await createComparisonGif(
+              images,
+              exportOptions("overlay", background, showNames, showBadges, namePosition),
+              {
+                durationSeconds,
+                axis: exportSettings.animationAxis,
+                onProgress: setExportProgress,
+              },
+            )
+          : await createComparisonVideo(
+              images,
+              exportOptions("overlay", background, showNames, showBadges, namePosition),
+              {
+                durationSeconds,
+                fps: 30,
+                format,
+                axis: exportSettings.animationAxis,
+                onProgress: setExportProgress,
+              },
+            );
+      setExportProgress(0.98);
+      const savedPath = await saveExportBlob(
+        blob,
+        getExportFileName(images, "overlay", format, fileName),
+        format,
+      );
+
+      if (savedPath) {
+        setSavedExportPath(savedPath);
+        setExportStatus(t("exportSaved"));
+      } else {
+        setExportStatus("");
+      }
+    } catch (error) {
+      setExportStatus(`${t("exportFailed")}: ${describeExportError(error)}`);
+    } finally {
+      setExportBusy(false);
+      setExportProgress(0);
+    }
+  }
+
+  function describeExportError(error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    return message.includes("Video recording produced no data")
+      ? t("exportVideoUnavailable")
+      : message;
+  }
+
+  async function openSavedExport() {
+    if (!savedExportPath) {
+      return;
+    }
+
+    const opened = await openLocalPath(savedExportPath);
+
+    if (!opened) {
+      setExportStatus(`${t("exportFailed")}: ${savedExportPath}`);
+    }
+  }
+
+  async function revealSavedExport() {
+    if (!savedExportPath) {
+      return;
+    }
+
+    const revealed = await showLocalPathInFolder(savedExportPath);
+
+    if (!revealed) {
+      setExportStatus(`${t("exportFailed")}: ${savedExportPath}`);
+    }
+  }
+
+  function handleContextMenu(event: React.MouseEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setContextMenu({ x: event.clientX, y: event.clientY });
+  }
 
   function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.button === 1) {
+      if (compareMode !== "overlay") {
+        return;
+      }
+
+      const container = overlayStageRef.current;
+
+      if (!container) {
+        return;
+      }
+
+      const rect = container.getBoundingClientRect();
+
+      if (rect.width === 0) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const axis = event.shiftKey ? "vertical" : "horizontal";
+      const pivot = {
+        x:
+          axis === "horizontal"
+            ? Math.min(rect.width, Math.max(0, event.clientX - rect.left))
+            : comparePivot.x * rect.width,
+        y:
+          axis === "vertical"
+            ? Math.min(rect.height, Math.max(0, event.clientY - rect.top))
+            : comparePivot.y * rect.height,
+      };
+
+      onComparePivotChange({
+        x: pivot.x / rect.width,
+        y: pivot.y / rect.height,
+      });
+      middleDragRef.current = {
+        pointerId: event.pointerId,
+        anchorX: event.clientX,
+        anchorY: event.clientY,
+        axis,
+        pivot,
+      };
+      setIsMiddleDragging(true);
+      event.currentTarget.setPointerCapture(event.pointerId);
+      return;
+    }
+
     if (event.button !== 0) {
+      return;
+    }
+
+    if (compareMode === "overlay" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      rotationDragRef.current = {
+        pointerId: event.pointerId,
+        startY: event.clientY,
+        anchorAngle: compareAngleRef.current,
+        mode: getDividerDragMode(event),
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
       return;
     }
 
@@ -357,6 +923,86 @@ function ABCompareView({
   }
 
   function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const middleDrag = middleDragRef.current;
+
+    if (middleDrag?.pointerId === event.pointerId) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      const container = overlayStageRef.current;
+      const rect = container?.getBoundingClientRect();
+
+      if (!rect || rect.width === 0) {
+        return;
+      }
+
+      const nextAxis = event.shiftKey ? "vertical" : "horizontal";
+
+      if (nextAxis !== middleDrag.axis) {
+        middleDrag.axis = nextAxis;
+        middleDrag.anchorX = event.clientX;
+        middleDrag.anchorY = event.clientY;
+        middleDrag.pivot = {
+          x: comparePivot.x * rect.width,
+          y: comparePivot.y * rect.height,
+        };
+      }
+
+      const nextPivot = {
+        x:
+          middleDrag.axis === "horizontal"
+            ? Math.min(
+                rect.width,
+                Math.max(0, middleDrag.pivot.x + event.clientX - middleDrag.anchorX),
+              )
+            : comparePivot.x * rect.width,
+        y:
+          middleDrag.axis === "vertical"
+            ? Math.min(
+                rect.height,
+                Math.max(0, middleDrag.pivot.y + event.clientY - middleDrag.anchorY),
+              )
+            : comparePivot.y * rect.height,
+      };
+
+      middleDrag.pivot = nextPivot;
+      middleDrag.anchorX = event.clientX;
+      middleDrag.anchorY = event.clientY;
+      onComparePivotChange({
+        x: nextPivot.x / rect.width,
+        y: nextPivot.y / rect.height,
+      });
+      return;
+    }
+
+    const rotationDrag = rotationDragRef.current;
+
+    if (rotationDrag?.pointerId === event.pointerId) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      const nextMode = getDividerDragMode(event);
+
+      if (nextMode !== rotationDrag.mode) {
+        rotationDrag.mode = nextMode;
+        rotationDrag.startY = event.clientY;
+        rotationDrag.anchorAngle = compareAngleRef.current;
+      }
+
+      const delta = (rotationDrag.startY - event.clientY) * 0.25;
+      const next = applyDividerRotationDrag({
+        mode: rotationDrag.mode,
+        anchorAngle: rotationDrag.anchorAngle,
+        delta,
+        min: -90,
+        max: 90,
+      });
+
+      compareAngleRef.current = next;
+      onCompareRotate(next);
+      return;
+    }
+
     const drag = dragRef.current;
 
     if (!drag || drag.pointerId !== event.pointerId) {
@@ -390,6 +1036,26 @@ function ABCompareView({
   }
 
   function stopPointerDrag(event: React.PointerEvent<HTMLDivElement>) {
+    if (middleDragRef.current?.pointerId === event.pointerId) {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+
+      middleDragRef.current = null;
+      setIsMiddleDragging(false);
+      return;
+    }
+
+    if (rotationDragRef.current?.pointerId === event.pointerId) {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+
+      rotationDragRef.current = null;
+      setIsPanning(false);
+      return;
+    }
+
     if (dragRef.current?.pointerId !== event.pointerId) {
       return;
     }
@@ -400,59 +1066,6 @@ function ABCompareView({
 
     dragRef.current = null;
     setIsPanning(false);
-  }
-
-  function updateDividerPosition(clientX: number, stage: HTMLElement) {
-    const stageRect = stage.getBoundingClientRect();
-
-    const nextPosition = ((clientX - stageRect.left) / stageRect.width) * 100;
-
-    setComparePosition(Math.min(100, Math.max(0, nextPosition)));
-  }
-
-  function handleDividerPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    const stage = event.currentTarget.closest(".ab-overlay-stage");
-
-    if (!(stage instanceof HTMLElement)) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    dividerDragRef.current = {
-      pointerId: event.pointerId,
-      stage,
-    };
-
-    event.currentTarget.setPointerCapture(event.pointerId);
-
-    updateDividerPosition(event.clientX, stage);
-  }
-
-  function handleDividerPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    const dividerDrag = dividerDragRef.current;
-
-    if (!dividerDrag || dividerDrag.pointerId !== event.pointerId) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    updateDividerPosition(event.clientX, dividerDrag.stage);
-  }
-
-  function stopDividerDrag(event: React.PointerEvent<HTMLDivElement>) {
-    if (dividerDragRef.current?.pointerId !== event.pointerId) {
-      return;
-    }
-
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-
-    dividerDragRef.current = null;
   }
 
   if (!imageA || !imageB) {
@@ -467,15 +1080,16 @@ function ABCompareView({
     );
   }
 
-  const operationZoom = getOperationTransform().zoom;
-  const operationRotation = getOperationTransform().rotation;
+  const operationTransform = getOperationTransform();
+  const operationZoom = operationTransform.zoom;
+  const operationRotation = operationTransform.rotation;
 
   const transformStyleA = {
-    transform: `translate(${finalTransformA.x}px, ${finalTransformA.y}px) scale(${finalTransformA.zoom}) rotate(${finalTransformA.rotation}deg)`,
+    transform: `translate(${finalTransformA.x}px, ${finalTransformA.y}px) scale(${finalTransformA.zoom}) rotate(${finalTransformA.rotation}deg) scaleX(${finalTransformA.flipX ? -1 : 1}) scaleY(${finalTransformA.flipY ? -1 : 1})`,
   };
 
   const transformStyleB = {
-    transform: `translate(${finalTransformB.x}px, ${finalTransformB.y}px) scale(${finalTransformB.zoom}) rotate(${finalTransformB.rotation}deg)`,
+    transform: `translate(${finalTransformB.x}px, ${finalTransformB.y}px) scale(${finalTransformB.zoom}) rotate(${finalTransformB.rotation}deg) scaleX(${finalTransformB.flipX ? -1 : 1}) scaleY(${finalTransformB.flipY ? -1 : 1})`,
   };
   const toolbarCenterTarget =
     typeof document !== "undefined"
@@ -500,18 +1114,20 @@ function ABCompareView({
             >
               <button
                 type="button"
+                title={`${t("sideBySide")} · V`}
                 className={compareMode === "side" ? "active" : ""}
                 aria-pressed={compareMode === "side"}
-                onClick={() => setCompareMode("side")}
+                onClick={() => onCompareModeChange("side")}
               >
                 <Columns2 size={16} />
                 {t("sideBySide")}
               </button>
               <button
                 type="button"
+                title={`${t("overlayCompare")} · V`}
                 className={compareMode === "overlay" ? "active" : ""}
                 aria-pressed={compareMode === "overlay"}
-                onClick={() => setCompareMode("overlay")}
+                onClick={() => onCompareModeChange("overlay")}
               >
                 <Layers3 size={15} />
                 {t("overlayCompare")}
@@ -558,7 +1174,7 @@ function ABCompareView({
           <div className="ab-toolbar-portal ab-transform-controls">
             <button
               type="button"
-              title={t("zoomOutCurrent")}
+              title={`${t("zoomOutCurrent")} · -`}
               aria-label={t("zoomOutCurrent")}
               onClick={() => changeCurrentZoom(-10)}
             >
@@ -567,7 +1183,7 @@ function ABCompareView({
             <button
               type="button"
               className="ab-zoom-value"
-              title={`${t("resetCurrentTitle")}: ${operationZoom}% · ${operationRotation}°`}
+              title={`${t("resetCurrentTitle")} · 0 (${operationZoom}% · ${operationRotation}°)`}
               aria-label={`${t("currentZoom")}: ${operationZoom}%, ${t("rotationAngle")}: ${operationRotation}°`}
               aria-live="polite"
               aria-atomic="true"
@@ -577,7 +1193,7 @@ function ABCompareView({
             </button>
             <button
               type="button"
-              title={t("zoomInCurrent")}
+              title={`${t("zoomInCurrent")} · +`}
               aria-label={t("zoomInCurrent")}
               onClick={() => changeCurrentZoom(10)}
             >
@@ -586,20 +1202,62 @@ function ABCompareView({
             <FileNameToggle showFileNames={showFileNames} onToggle={onToggleFileNames} />
             <button
               type="button"
-              className="transform-action-button transform-reset-button"
-              title={t("resetCurrentTitle")}
-              aria-label={t("resetCurrentTitle")}
-              onClick={resetCurrentTransform}
+              className="transform-action-button transform-fit-button"
+              title={`${t("fitToWindow")} · F`}
+              aria-label={t("fitToWindow")}
+              onClick={fitCurrentTransform}
             >
               <Maximize size={15} />
-              <span>{t("resetCurrent")}</span>
+              <span>{t("fitToWindow")}</span>
+            </button>
+            <button
+              type="button"
+              className="transform-action-button transform-reset-button"
+              title={`${t("resetTransformTitle")} · 0`}
+              aria-label={t("resetTransformTitle")}
+              onClick={resetCurrentTransform}
+            >
+              <RefreshCcw size={15} />
+              <span>{t("resetTransformShort")}</span>
+            </button>
+            <button
+              type="button"
+              className={`transform-action-button transform-mirror-button${operationTransform.flipX ? " is-active" : ""}`}
+              title={`${t("mirrorHorizontal")} · D`}
+              aria-label={t("mirrorHorizontal")}
+              aria-pressed={operationTransform.flipX}
+              onClick={() => toggleFlip("x")}
+            >
+              <FlipHorizontal size={15} />
+              <span>{t("mirrorHorizontalShort")}</span>
+            </button>
+            <button
+              type="button"
+              className={`transform-action-button transform-mirror-button${operationTransform.flipY ? " is-active" : ""}`}
+              title={`${t("mirrorVertical")} · Ctrl+D`}
+              aria-label={t("mirrorVertical")}
+              aria-pressed={operationTransform.flipY}
+              onClick={() => toggleFlip("y")}
+            >
+              <FlipVertical size={15} />
+              <span>{t("mirrorVerticalShort")}</span>
             </button>
             <button
               type="button"
               className="transform-action-button transform-rotate-button"
-              title={`${t("rotateCurrentTarget")} (R)`}
+              title={`${t("rotateCounterClockwise")} 90° · Alt+R`}
+              aria-label={`${t("rotateCounterClockwise")} 90°`}
+              onClick={() => rotateCurrentTransform(-90)}
+            >
+              <RotateCcw size={15} />
+              <span>-90°</span>
+            </button>
+            <button
+              type="button"
+              className="transform-action-button transform-rotate-button"
+              title={`${t("rotateCurrentTarget")} · R / Shift+R 45° / Ctrl+R 180°`}
               aria-label={t("rotateCurrentTarget")}
-              onClick={rotateCurrentTransform}
+              onClick={() => rotateCurrentTransform(90)}
             >
               <RotateCw size={15} />
               <span>{t("rotate90")}</span>
@@ -607,11 +1265,11 @@ function ABCompareView({
             <button
               type="button"
               className="transform-action-button transform-reset-button"
-              title={t("resetAllTitle")}
+              title={`${t("resetAllTitle")} · Ctrl+M`}
               aria-label={t("resetAllTitle")}
               onClick={resetAllTransforms}
             >
-              <Maximize size={15} />
+              <RefreshCw size={15} />
               <span>{t("resetAll")}</span>
             </button>
           </div>,
@@ -626,6 +1284,7 @@ function ABCompareView({
         onWheel={(event) => event.stopPropagation()}
         onMouseDown={(event) => event.stopPropagation()}
         onDoubleClick={(event) => event.stopPropagation()}
+        onContextMenu={handleContextMenu}
       >
         {compareMode === "side" ? (
           <div className="ab-side-view">
@@ -647,7 +1306,9 @@ function ABCompareView({
                   onError={() => onImageLoadError?.(imageA.id)}
                   style={transformStyleA}
                 />
-                {showFileNames && <FileNameOverlay fileName={imageA.name} />}
+                {showFileNames && (
+                  <ImageInfoOverlay image={imageA} metadata={imagesMetadata[imageA.id]} />
+                )}
               </div>
             </div>
 
@@ -671,18 +1332,32 @@ function ABCompareView({
                   onError={() => onImageLoadError?.(imageB.id)}
                   style={transformStyleB}
                 />
-                {showFileNames && <FileNameOverlay fileName={imageB.name} />}
+                {showFileNames && (
+                  <ImageInfoOverlay image={imageB} metadata={imagesMetadata[imageB.id]} />
+                )}
               </div>
             </div>
           </div>
         ) : (
           <div className="ab-overlay-view">
             <div
-              className="ab-overlay-stage ab-independent-viewport"
+              ref={overlayStageRef}
+              className={[
+                "ab-overlay-stage",
+                "ab-independent-viewport",
+                isMiddleDragging ? "is-middle-dragging" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={stopPointerDrag}
               onPointerCancel={stopPointerDrag}
+              style={
+                isMiddleDragging
+                  ? { cursor: getDividerDragCursor(compareAngle) }
+                  : undefined
+              }
             >
               <img
                 className="ab-overlay-image"
@@ -697,7 +1372,16 @@ function ABCompareView({
               <div
                 className="ab-overlay-b-layer"
                 style={{
-                  clipPath: `inset(0 ${100 - comparePosition}% 0 0)`,
+                  clipPath: getOverlayClipPath(
+                    stageSize.width,
+                    stageSize.height,
+                    comparePosition,
+                    compareAngle,
+                    {
+                      x: comparePivot.x * stageSize.width,
+                      y: comparePivot.y * stageSize.height,
+                    },
+                  ),
                 }}
               >
                 <img
@@ -711,47 +1395,281 @@ function ABCompareView({
                 />
               </div>
 
-              <div
-                className="ab-overlay-divider-control"
-                style={{
-                  left: `${comparePosition}%`,
+              <SplitDivider
+                containerRef={overlayStageRef}
+                containerSize={stageSize}
+                value={comparePosition}
+                onChange={onComparePositionChange}
+                angle={compareAngle}
+                pivot={{
+                  x: comparePivot.x * stageSize.width,
+                  y: comparePivot.y * stageSize.height,
                 }}
-                onPointerDown={handleDividerPointerDown}
-                onPointerMove={handleDividerPointerMove}
-                onPointerUp={stopDividerDrag}
-                onPointerCancel={stopDividerDrag}
-              >
-                <div className="ab-overlay-divider-line" />
+                onAngleChange={onCompareRotate}
+                onPivotChange={(nextPivot) => {
+                  if (stageSize.width <= 0 || stageSize.height <= 0) {
+                    return;
+                  }
 
-                <div className="ab-overlay-divider-handle">↔</div>
+                  onComparePivotChange({
+                    x: nextPivot.x / stageSize.width,
+                    y: nextPivot.y / stageSize.height,
+                  });
+                }}
+                label={t("compareDivider")}
+                rotateLabel={t("rotateDivider")}
+              />
+
+              <div
+                className={[
+                  "overlay-label",
+                  "overlay-label-a",
+                  compareAngle < -45 ? "is-bottom" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              >
+                A
               </div>
 
-              <div className="overlay-label overlay-label-a">A</div>
-
-              <div className="overlay-label overlay-label-b">B</div>
+              <div
+                className={[
+                  "overlay-label",
+                  "overlay-label-b",
+                  compareAngle > 45 ? "is-bottom" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              >
+                B
+              </div>
 
               {showFileNames && (
                 <>
-                  <FileNameOverlay
-                    fileName={imageA.name}
+                  <ImageInfoOverlay
+                    image={imageA}
+                    metadata={imagesMetadata[imageA.id]}
                     prefix="A："
                     className="ab-overlay-name is-a"
                   />
-                  <FileNameOverlay
-                    fileName={imageB.name}
+                  <ImageInfoOverlay
+                    image={imageB}
+                    metadata={imagesMetadata[imageB.id]}
                     prefix="B："
                     className="ab-overlay-name is-b"
                   />
                 </>
               )}
-
-              <div className="ab-split-position">
-                {t("splitPosition")}: {Math.round(comparePosition)}%
-              </div>
             </div>
           </div>
         )}
       </div>
+
+      {contextMenu
+        ? createPortal(
+            <div
+              ref={contextMenuRef}
+              role="menu"
+              aria-label={t("compare")}
+              className="fixed z-50 min-w-52 rounded-control border border-app-border bg-app-surface-raised p-1 shadow-popover"
+              style={{
+                left: Math.max(8, Math.min(contextMenu.x, window.innerWidth - 220)),
+                top: Math.max(8, Math.min(contextMenu.y, window.innerHeight - 180)),
+              }}
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-body text-app-text hover:bg-app-surface-hover"
+                onClick={() => {
+                  setContextMenu(null);
+                  onSwapImages();
+                }}
+              >
+                <ArrowLeftRight size={14} aria-hidden="true" />
+                {t("exportSwap")}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-body text-app-text hover:bg-app-surface-hover"
+                onClick={() => {
+                  setContextMenu(null);
+                  void exportImage(
+                    compareMode,
+                    "black",
+                    true,
+                    true,
+                    "bottom",
+                    exportSettings.fileName,
+                  );
+                }}
+              >
+                <Download size={14} aria-hidden="true" />
+                {t("exportCurrent")}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-body text-app-text hover:bg-app-surface-hover"
+                onClick={() => {
+                  setContextMenu(null);
+                  setExportStatus("");
+                  setSavedExportPath("");
+                  setExportOpen(true);
+                }}
+              >
+                <Film size={14} aria-hidden="true" />
+                {t("exportImageMenu")} · Ctrl+E
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-body text-app-text hover:bg-app-surface-hover"
+                onClick={() => {
+                  setContextMenu(null);
+                  setQuickGifConfirmOpen(true);
+                }}
+              >
+                <Film size={14} aria-hidden="true" />
+                {t("quickExportGif")} · Ctrl+Shift+E
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
+
+      <Dialog
+        open={quickGifConfirmOpen}
+        onClose={() => setQuickGifConfirmOpen(false)}
+        title={t("quickGifConfirmTitle")}
+        description={t("quickGifConfirmDescription")}
+        closeLabel={t("close")}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setQuickGifConfirmOpen(false)}>
+              {t("cancel")}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setQuickGifConfirmOpen(false);
+                void exportVideo(
+                  exportSettings.background,
+                  exportSettings.showNames,
+                  exportSettings.showBadges,
+                  exportSettings.namePosition,
+                  "gif",
+                  exportSettings.durationSeconds,
+                  exportSettings.fileName,
+                );
+              }}
+            >
+              {t("quickGifConfirmAction")}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-body text-app-muted">
+          {t("exportVideoDuration")}: {exportSettings.durationSeconds}s ·{" "}
+          {t("exportDividerWidth")}: {exportSettings.dividerWidth}px ·{" "}
+          {t("exportAnimationAxis")}:{" "}
+          {exportSettings.animationAxis === "vertical"
+            ? t("exportAxisVertical")
+            : t("exportAxisHorizontal")}
+        </p>
+      </Dialog>
+
+      <ExportDialog
+        open={exportOpen}
+        settings={exportSettings}
+        onSettingsChange={setExportSettings}
+        onClose={() => {
+          if (!exportBusy) {
+            setExportOpen(false);
+          }
+        }}
+        onExportImage={({
+          layout,
+          background,
+          showNames,
+          showBadges,
+          namePosition,
+          fileName,
+        }) =>
+          void exportImage(
+            layout,
+            background,
+            showNames,
+            showBadges,
+            namePosition,
+            fileName,
+          )
+        }
+        onExportVideo={({
+          background,
+          showNames,
+          showBadges,
+          namePosition,
+          format,
+          durationSeconds,
+          fileName,
+        }) =>
+          void exportVideo(
+            background,
+            showNames,
+            showBadges,
+            namePosition,
+            format,
+            durationSeconds,
+            fileName,
+          )
+        }
+        busy={exportBusy}
+        status={exportStatus}
+        progress={exportProgress}
+        savedPath={savedExportPath}
+        canOpenExport={canOpenExport}
+        onOpenSaved={() => void openSavedExport()}
+        onRevealSaved={() => void revealSavedExport()}
+      />
+
+      {exportBusy && !exportOpen ? (
+        <div
+          className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-control border border-app-border bg-app-surface-raised px-3 py-2 text-caption text-app-text shadow-popover"
+          role="status"
+        >
+          {t("exporting")} {Math.round(exportProgress * 100)}%
+        </div>
+      ) : null}
+
+      {!exportBusy && !exportOpen && (savedExportPath || exportStatus) ? (
+        <div className="export-result-toast fixed bottom-24 left-1/2 z-50 -translate-x-1/2">
+          {savedExportPath ? (
+            <ExportResult
+              path={savedExportPath}
+              canOpen={canOpenExport}
+              onOpen={() => void openSavedExport()}
+              onReveal={() => void revealSavedExport()}
+              onDismiss={() => {
+                setSavedExportPath("");
+                setExportStatus("");
+              }}
+              compact
+              autoCloseMs={3000}
+              onAutoClose={() => {
+                setSavedExportPath("");
+                setExportStatus("");
+              }}
+            />
+          ) : (
+            <div className="rounded-control border border-app-border bg-app-surface-raised px-3 py-2 text-center text-caption text-app-text shadow-popover">
+              {exportStatus}
+            </div>
+          )}
+        </div>
+      ) : null}
     </>
   );
 }
@@ -760,9 +1678,20 @@ export default memo(ABCompareView, (previous, next) => {
   return (
     hasSameDisplayImage(previous.imageA, next.imageA) &&
     hasSameDisplayImage(previous.imageB, next.imageB) &&
+    previous.comparePosition === next.comparePosition &&
+    previous.onComparePositionChange === next.onComparePositionChange &&
+    previous.compareAngle === next.compareAngle &&
+    previous.comparePivot === next.comparePivot &&
+    previous.onCompareAngleChange === next.onCompareAngleChange &&
+    previous.onCompareRotate === next.onCompareRotate &&
+    previous.onComparePivotChange === next.onComparePivotChange &&
+    previous.onCompareRestore === next.onCompareRestore &&
+    previous.compareMode === next.compareMode &&
+    previous.onCompareModeChange === next.onCompareModeChange &&
     previous.onHelpChange === next.onHelpChange &&
     previous.showFileNames === next.showFileNames &&
     previous.onToggleFileNames === next.onToggleFileNames &&
+    previous.onSwapImages === next.onSwapImages &&
     previous.onImageLoadError === next.onImageLoadError
   );
 });

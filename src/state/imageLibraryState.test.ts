@@ -182,5 +182,29 @@ describe("imageLibraryReducer", () => {
         toIndex: 0,
       }),
     ).toBe(initial);
+    expect(
+      imageLibraryReducer(initial, {
+        type: "rename",
+        imageId: "missing",
+        name: "renamed.png",
+      }),
+    ).toBe(initial);
+  });
+
+  it("renames only the targeted image and rejects blank names", () => {
+    const initial = imageLibraryReducer(INITIAL_IMAGE_LIBRARY_STATE, {
+      type: "add",
+      images: [image("one"), image("two")],
+    });
+    const state = imageLibraryReducer(initial, {
+      type: "rename",
+      imageId: "two",
+      name: "  renamed.png  ",
+    });
+
+    expect(state.images.map(({ name }) => name)).toEqual(["one.png", "renamed.png"]);
+    expect(
+      imageLibraryReducer(initial, { type: "rename", imageId: "two", name: "   " }),
+    ).toBe(initial);
   });
 });

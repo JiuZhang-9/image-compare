@@ -13,6 +13,7 @@ export type ImageLibraryAction =
   | { type: "select"; imageId: string }
   | { type: "set-a"; imageId: string }
   | { type: "set-b"; imageId: string }
+  | { type: "rename"; imageId: string; name: string }
   | { type: "reorder"; imageId: string; toIndex: number }
   | { type: "restore-order"; imageIds: string[] }
   | { type: "delete"; imageId: string }
@@ -114,6 +115,20 @@ export function imageLibraryReducer(
           action.imageId === currentA?.id ? (currentB?.id ?? null) : state.compareAId,
         compareBId: action.imageId,
       };
+    }
+
+    case "rename": {
+      const imageIndex = state.images.findIndex((image) => image.id === action.imageId);
+      const name = action.name.trim();
+
+      if (imageIndex < 0 || !name) {
+        return state;
+      }
+
+      const images = [...state.images];
+      images[imageIndex] = { ...images[imageIndex], name };
+
+      return { ...state, images };
     }
 
     case "reorder": {

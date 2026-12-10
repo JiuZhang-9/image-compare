@@ -21,6 +21,7 @@ function renderSidebar(overrides: Partial<Parameters<typeof ImageSidebar>[0]> = 
     onSelect: vi.fn(),
     onSetAsA: vi.fn(),
     onSetAsB: vi.fn(),
+    onRenameImage: vi.fn(),
     onReorder: vi.fn(),
     onUndoReorder: vi.fn(),
     canUndoReorder: false,
@@ -152,6 +153,26 @@ describe("ImageSidebar", () => {
 
     expect(props.onRestoreImportOrder).toHaveBeenCalledOnce();
     expect(screen.getByRole("status").textContent).toBe("Original import order restored");
+  });
+
+  it("renames an image from the right-click menu", async () => {
+    const user = userEvent.setup();
+    const props = renderSidebar();
+    const item = screen
+      .getByRole("button", { name: "Select image: second.png" })
+      .closest<HTMLElement>(".image-item");
+
+    expect(item).not.toBeNull();
+    fireEvent.contextMenu(item as HTMLElement);
+    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+
+    const input = screen.getByLabelText("File name") as HTMLInputElement;
+    expect(input.value).toBe("second");
+    await user.clear(input);
+    await user.type(input, "renamed");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(props.onRenameImage).toHaveBeenCalledWith("two", "renamed.png");
   });
 
   it("reorders an image with the keyboard-accessible drag handle", () => {

@@ -3,6 +3,7 @@ import { cn } from "./cn";
 
 type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   label: string;
+  shortcut?: string;
   active?: boolean;
   size?: "sm" | "md";
   children: ReactNode;
@@ -15,7 +16,8 @@ const sizeClasses = {
 
 export function IconButton({
   label,
-  active = false,
+  shortcut,
+  active,
   size = "md",
   className,
   children,
@@ -26,13 +28,13 @@ export function IconButton({
     <button
       type={type}
       aria-label={label}
-      title={label}
-      aria-pressed={active}
+      title={shortcut ? `${label} · ${shortcut}` : label}
+      {...(active === undefined ? {} : { "aria-pressed": active })}
       className={cn(
-        "inline-grid shrink-0 place-items-center rounded-md transition-colors duration-150 disabled:pointer-events-none disabled:opacity-45",
+        "inline-grid shrink-0 place-items-center rounded-control transition-colors duration-150 disabled:pointer-events-none disabled:opacity-45",
         sizeClasses[size],
         active
-          ? "bg-app-surface-active text-app-text"
+          ? "bg-app-surface-2 text-app-text"
           : "text-app-muted hover:bg-app-surface-hover hover:text-app-text",
         className,
       )}

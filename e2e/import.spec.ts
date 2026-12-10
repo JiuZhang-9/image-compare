@@ -11,6 +11,6 @@ test("imports images through the file picker", async ({ page }) => {
     .locator('input[type="file"]')
     .setInputFiles([fixture("red.png"), fixture("blue.png")]);
 
-  await expect(page.getByRole("button", { name: "选择图片: red.png" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "选择图片: blue.png" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /red\.png/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /blue\.png/ })).toBeVisible();
 });

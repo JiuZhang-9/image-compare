@@ -1,4 +1,4 @@
-@import "./styles/01-foundation.css";
-@import "./styles/02-theme-and-accessibility.css";
-@import "./styles/03-theme-controls.css";
-@import "./styles/04-layout-overrides.css";
+@import "./styles/01-foundation.css" layer(legacy);
+@import "./styles/02-theme-and-accessibility.css" layer(legacy);
+@import "./styles/03-theme-controls.css" layer(legacy);
+@import "./styles/04-layout-overrides.css" layer(legacy);

@@ -27,6 +27,14 @@ function createImageId(file: File, index: number) {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${index}-${file.name}`;
 }
 
+function getSourcePath(file: File) {
+  try {
+    return window.electronAPI?.files.getPathForFile(file) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function useImageLibrary() {
   const { t } = useI18n();
   const stateRef = useRef<ImageLibraryState>(INITIAL_IMAGE_LIBRARY_STATE);
@@ -67,9 +75,16 @@ export function useImageLibrary() {
   }, [thumbnailQueue]);
 
   const addImageFiles = useCallback(
-    (fileList: FileList | File[]) => {
+    (fileList: FileList | File[], sourcePaths?: readonly (string | undefined)[]) => {
+      const files = Array.from(fileList);
+      const pathByFile = new Map<File, string | undefined>();
+
+      files.forEach((file, index) => {
+        pathByFile.set(file, sourcePaths?.[index]);
+      });
+
       const selection = selectImportableImages(
-        Array.from(fileList),
+        files,
         stateRef.current.images.length,
         stateRef.current.images.reduce((total, image) => total + image.size, 0),
       );
@@ -108,6 +123,9 @@ export function useImageLibrary() {
         name: file.name,
         url: URL.createObjectURL(file),
         size: file.size,
+        path: pathByFile.get(file) ?? getSourcePath(file),
+        mimeType: file.type || undefined,
+        lastModified: file.lastModified || undefined,
       }));
 
       previousOrderRef.current = null;
@@ -158,6 +176,16 @@ export function useImageLibrary() {
   );
   const setAsImageB = useCallback(
     (imageId: string) => applyAction({ type: "set-b", imageId }),
+    [applyAction],
+  );
+  const renameImage = useCallback(
+    (imageId: string, name: string) => {
+      if (!name.trim()) {
+        return;
+      }
+
+      applyAction({ type: "rename", imageId, name });
+    },
     [applyAction],
   );
   const reorderImage = useCallback(
@@ -265,6 +293,7 @@ export function useImageLibrary() {
     selectImage,
     setAsImageA,
     setAsImageB,
+    renameImage,
     reorderImage,
     undoReorder,
     canUndoReorder,

@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>对比工作台 · 可交互原型</title>
+    <style>
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --page: #1a1a1a;
+        --bg: #0e0f11;
+        --surface: #17191d;
+        --surface-2: #1d2025;
+        --border: #262a30;
+        --border-strong: #363b43;
+        --text: #e6e7e9;
+        --muted: #9a9fa6;
+        --subtle: #858b93;
+        --accent: #d99a4e;
+        --accent-contrast: #1a1206;
+        --canvas: #0a0b0d;
+        --image-label-bg: rgba(0, 0, 0, 0.62);
+        --image-label-text: #ffffff;
+      }
+
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --page: #deded9;
+        --bg: #f5f5f3;
+        --surface: #ffffff;
+        --surface-2: #efefec;
+        --border: #dcdcd7;
+        --border-strong: #c4c4be;
+        --text: #1a1a18;
+        --muted: #6b6b66;
+        --subtle: #6b6b66;
+        --accent: #a8641f;
+        --accent-contrast: #ffffff;
+        --canvas: #e9e9e5;
+        --image-label-bg: rgba(0, 0, 0, 0.62);
+        --image-label-text: #ffffff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        background: var(--page);
+        color: var(--text);
+        font-family:
+          Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      button {
+        font: inherit;
+      }
+
+      .window {
+        width: 1440px;
+        height: 900px;
+        display: grid;
+        grid-template-rows: 48px minmax(0, 1fr) 32px;
+        overflow: hidden;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 0 16px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .brand-mark {
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: var(--accent);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+      }
+
+      .set-title {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .set-title h1 {
+        margin: 0;
+        font-size: 20px;
+        line-height: 1.25;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .set-count {
+        flex: none;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+
+      .view-modes {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        height: 32px;
+        margin-left: 8px;
+        padding: 2px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+      }
+
+      .view-modes button {
+        height: 26px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.55;
+        cursor: pointer;
+      }
+
+      .view-modes button:hover {
+        color: var(--text);
+      }
+
+      .view-modes button.is-active {
+        background: var(--surface-2);
+        color: var(--text);
+        box-shadow: inset 0 0 0 1px var(--border-strong);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+      }
+
+      .btn-primary,
+      .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 32px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      .btn-primary {
+        gap: 6px;
+        padding: 0 14px;
+        border: 0;
+        background: var(--accent);
+        color: var(--accent-contrast);
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .btn-primary:hover {
+        filter: brightness(1.04);
+      }
+
+      .icon-btn {
+        width: 32px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--muted);
+      }
+
+      .icon-btn:hover {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .icon-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      .icon-btn:disabled:hover {
+        background: transparent;
+        color: var(--muted);
+      }
+
+      .icon-btn:focus-visible,
+      .btn-primary:focus-visible,
+      .view-modes button:focus-visible,
+      .thumb:focus-visible,
+      .multi-item:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .icon-btn svg {
+        display: block;
+      }
+
+      :root[data-theme="dark"] .icon-moon,
+      :root[data-theme="light"] .icon-sun {
+        display: none;
+      }
+
+      .workspace {
+        display: flex;
+        min-height: 0;
+      }
+
+      .viewer {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      .canvas {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        background: var(--canvas);
+        --split: 50%;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+      }
+
+      .canvas.is-multi {
+        cursor: default;
+      }
+
+      .canvas.is-panning {
+        cursor: grabbing;
+      }
+
+      #base-image,
+      #a-image {
+        transform-origin: center;
+        will-change: transform;
+        -webkit-user-drag: none;
+      }
+
+      .canvas.is-peek-b .a-layer,
+      .canvas.is-peek-b .divider,
+      .canvas.is-peek-b .ab-label-a {
+        display: none;
+      }
+
+      .canvas > img,
+      .a-layer img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .a-layer {
+        position: absolute;
+        inset: 0;
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+
+      .canvas.is-single > #base-image {
+        position: absolute;
+        inset: 0;
+      }
+
+      .canvas.is-single .a-layer,
+      .canvas.is-single .divider,
+      .canvas.is-single .ab-label,
+      .canvas.is-multi .a-layer,
+      .canvas.is-multi .divider,
+      .canvas.is-multi .ab-label,
+      .canvas.is-single .multi-grid,
+      .canvas.is-compare .multi-grid,
+      .canvas.is-multi > #base-image {
+        display: none;
+      }
+
+      .ab-label {
+        position: absolute;
+        top: 14px;
+        width: 22px;
+        height: 22px;
+        display: grid;
+        place-items: center;
+        border-radius: 4px;
+        font-size: 12px;
+        line-height: 1.4;
+        font-weight: 700;
+      }
+
+      .ab-label-a {
+        left: 14px;
+        background: var(--accent);
+        color: var(--accent-contrast);
+      }
+
+      .ab-label-b {
+        right: 14px;
+        background: var(--image-label-bg);
+        color: var(--image-label-text);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+      }
+
+      .divider {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--split);
+        width: 1px;
+        background: var(--border-strong);
+      }
+
+      .divider-handle {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        transform: translate(-50%, -50%);
+        color: #ffffff;
+        background: rgba(0, 0, 0, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 50%;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+        cursor: ew-resize;
+        touch-action: none;
+      }
+
+      .divider-handle:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .divider-arc {
+        position: absolute;
+        left: 50%;
+        width: 22px;
+        height: 22px;
+        display: grid;
+        place-items: center;
+        transform: translateX(-50%);
+        color: rgba(255, 255, 255, 0.92);
+        background: rgba(0, 0, 0, 0.48);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        pointer-events: none;
+      }
+
+      .divider-arc-top {
+        top: 12px;
+      }
+
+      .divider-arc-bottom {
+        bottom: 12px;
+      }
+
+      .divider-arc-bottom svg {
+        transform: rotate(180deg);
+      }
+
+      .multi-grid {
+        position: absolute;
+        inset: 0;
+        display: none;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: auto;
+        align-content: start;
+        align-items: start;
+        gap: 2px;
+        padding: 2px;
+        overflow-y: auto;
+        background: var(--canvas);
+        scrollbar-width: thin;
+      }
+
+      .canvas.is-multi .multi-grid {
+        display: grid;
+      }
+
+      .multi-item {
+        position: relative;
+        min-width: 0;
+        padding: 0;
+        overflow: hidden;
+        border: 0;
+        background: var(--surface-2);
+        cursor: pointer;
+      }
+
+      .multi-item img {
+        display: block;
+        width: 100%;
+        height: auto;
+        object-fit: contain;
+      }
+
+      .multi-item .multi-name {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        padding: 6px 8px;
+        overflow: hidden;
+        background: var(--image-label-bg);
+        color: var(--image-label-text);
+        font-size: 12px;
+        line-height: 1.4;
+        text-align: left;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .multi-item.is-selected {
+        outline: 2px solid var(--text);
+        outline-offset: -2px;
+      }
+
+      .filmstrip {
+        display: flex;
+        flex: none;
+        gap: 8px;
+        height: 96px;
+        padding: 8px 12px;
+        overflow-x: auto;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        scrollbar-width: thin;
+      }
+
+      .thumb {
+        display: flex;
+        flex: 0 0 112px;
+        flex-direction: column;
+        gap: 4px;
+        width: 112px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .thumb-image {
+        position: relative;
+        height: 58px;
+        overflow: hidden;
+        border-radius: 4px;
+        background: var(--surface-2);
+      }
+
+      .thumb-image img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .thumb.is-selected .thumb-image {
+        outline: 2px solid var(--text);
+        outline-offset: 1px;
+      }
+
+      .thumb-role {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: 18px;
+        height: 18px;
+        display: grid;
+        place-items: center;
+        border-radius: 3px;
+        font-size: 12px;
+        line-height: 1.4;
+        font-weight: 700;
+      }
+
+      .thumb-role.is-a {
+        background: var(--accent);
+        color: var(--accent-contrast);
+      }
+
+      .thumb-role.is-b {
+        background: var(--image-label-bg);
+        color: var(--image-label-text);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+      }
+
+      .thumb-name {
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.4;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .thumb.is-selected .thumb-name {
+        color: var(--text);
+      }
+
+      .inspector {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        width: 260px;
+        min-height: 0;
+        overflow-y: auto;
+        background: var(--surface);
+        border-left: 1px solid var(--border);
+      }
+
+      .inspector-head {
+        display: flex;
+        align-items: center;
+        flex: none;
+        height: 48px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .inspector-head h2 {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.35;
+        font-weight: 600;
+      }
+
+      .inspector-section {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .inspector-section h3 {
+        margin: 0 0 8px;
+        color: var(--subtle);
+        font-size: 12px;
+        line-height: 1.4;
+        font-weight: 600;
+      }
+
+      .pair-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 30px;
+      }
+
+      .pair-role {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        font-size: 12px;
+        line-height: 1.4;
+        font-weight: 700;
+      }
+
+      .pair-role.is-a {
+        background: var(--accent);
+        color: var(--accent-contrast);
+      }
+
+      .pair-role.is-b {
+        background: var(--surface-2);
+        color: var(--text);
+        box-shadow: inset 0 0 0 1px var(--border-strong);
+      }
+
+      .pair-name {
+        overflow: hidden;
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.55;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .meta-list {
+        margin: 0;
+      }
+
+      .meta-row,
+      .setting-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: 30px;
+      }
+
+      .meta-row dt,
+      .setting-row > span:first-child {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .meta-row dd,
+      .setting-row > span:last-child {
+        margin: 0;
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.55;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+
+      .inspector-note {
+        padding: 12px 16px 16px;
+        color: var(--subtle);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .statusbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 0 16px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .status-mid {
+        color: var(--text);
+      }
+
+      .status-right {
+        display: flex;
+        gap: 16px;
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .shortcuts-dialog {
+        width: 380px;
+        padding: 0;
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+      }
+
+      .shortcuts-dialog::backdrop {
+        background: rgba(0, 0, 0, 0.5);
+      }
+
+      .shortcuts-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 48px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .shortcuts-head h2 {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.35;
+        font-weight: 600;
+      }
+
+      .shortcut-list {
+        margin: 0;
+        padding: 10px 16px;
+      }
+
+      .shortcut-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        height: 32px;
+      }
+
+      .shortcut-row dt {
+        margin: 0;
+      }
+
+      .shortcut-row dd {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.55;
+        text-align: right;
+      }
+
+      .shortcut-row kbd {
+        display: inline-block;
+        padding: 1px 6px;
+        color: var(--text);
+        font: inherit;
+        font-size: 12px;
+        line-height: 1.4;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+      }
+
+      .shortcuts-note {
+        margin: 0;
+        padding: 0 16px 16px;
+        color: var(--subtle);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      @media (max-width: 1439px), (max-height: 899px) {
+        body {
+          display: block;
+          background: var(--bg);
+        }
+
+        .window {
+          width: 100vw;
+          height: 100vh;
+          border: 0;
+          box-shadow: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="window" role="application" aria-label="对比工作台">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <rect
+                x="2.5"
+                y="2.5"
+                width="9"
+                height="9"
+                rx="1.5"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+              <rect
+                x="6.5"
+                y="6.5"
+                width="9"
+                height="9"
+                rx="1.5"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+            </svg>
+          </span>
+          <div class="set-title">
+            <h1>Coastline Set 03</h1>
+            <span class="set-count" id="set-count">7 张</span>
+          </div>
+        </div>
+
+        <nav class="view-modes" aria-label="视图模式">
+          <button type="button" data-mode="single">单图</button>
+          <button type="button" data-mode="compare" class="is-active" aria-pressed="true">
+            A/B
+          </button>
+          <button type="button" data-mode="multi">多图</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn-primary" id="import-button">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 18 18"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M9 2.5v8"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+              <path
+                d="M5.5 7.5 9 11l3.5-3.5"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M2.5 12.5v2a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-2"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+            </svg>
+            导入
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="export-button"
+            aria-label="导出对比图"
+            title="导出对比图"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 18 18"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M9 12.5v-9"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+              <path
+                d="M5.5 7 9 3.5 12.5 7"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M2.5 12.5v2a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-2"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="reset-split"
+            aria-label="重置视图"
+            title="重置视图"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 18 18"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M3.2 9a5.8 5.8 0 1 0 1.7-4.1"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+              <path
+                d="M3 3.8v5h5"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="help-button"
+            aria-label="快捷键帮助"
+            title="快捷键帮助"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 18 18"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.5" />
+              <path
+                d="M7.2 7.1a1.8 1.8 0 1 1 2.5 1.7c-.5.2-.7.6-.7 1.1v.2"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+              <circle cx="9" cy="13" r="0.9" fill="currentColor" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="theme-toggle"
+            aria-label="切换到浅色主题"
+            title="切换主题"
+          >
+            <svg
+              class="icon-sun"
+              width="16"
+              height="16"
+              viewBox="0 0 18 18"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="9" cy="9" r="3.25" stroke="currentColor" stroke-width="1.5" />
+              <path
+                d="M9 1.75v1.5M9 14.75v1.5M1.75 9h1.5M14.75 9h1.5M3.9 3.9l1.05 1.05M13.05 13.05l1.05 1.05M14.1 3.9l-1.05 1.05M4.95 13.05 3.9 14.1"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+            </svg>
+            <svg
+              class="icon-moon"
+              width="16"
+              height="16"
+              viewBox="0 0 18 18"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M14.5 10.5A6 6 0 0 1 7.5 3.5 6 6 0 1 0 14.5 10.5Z"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <main class="viewer">
+          <div class="canvas is-compare" id="canvas">
+            <img
+              id="base-image"
+              src="assets/pier-golden-v2@2x.jpg"
+              alt=""
+              draggable="false"
+            />
+            <div class="a-layer">
+              <img
+                id="a-image"
+                src="assets/pier-golden@2x.jpg"
+                alt=""
+                draggable="false"
+              />
+            </div>
+            <span class="ab-label ab-label-a" title="A 是参照图">A</span>
+            <span class="ab-label ab-label-b" title="B 是当前对比图">B</span>
+            <div class="divider">
+              <span
+                class="divider-handle"
+                id="divider-handle"
+                role="separator"
+                aria-orientation="vertical"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="50"
+                aria-label="A/B 分隔位置"
+                tabindex="0"
+              >
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path
+                    d="M4 2v8M8 2v8"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+              <span class="divider-arc divider-arc-top" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M3 10a5 5 0 0 1 10 0"
+                    stroke="currentColor"
+                    stroke-width="1.4"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M3 10l2-2M3 10l2 2M13 10l-2-2M13 10l-2 2"
+                    stroke="currentColor"
+                    stroke-width="1.4"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+              <span class="divider-arc divider-arc-bottom" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M3 10a5 5 0 0 1 10 0"
+                    stroke="currentColor"
+                    stroke-width="1.4"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M3 10l2-2M3 10l2 2M13 10l-2-2M13 10l-2 2"
+                    stroke="currentColor"
+                    stroke-width="1.4"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+            </div>
+            <div class="multi-grid" id="multi-grid"></div>
+          </div>
+
+          <div class="filmstrip" id="filmstrip" aria-label="图片列表"></div>
+        </main>
+
+        <aside class="inspector" id="inspector" aria-label="检查器"></aside>
+      </div>
+
+      <footer class="statusbar" id="statusbar"></footer>
+    </div>
+
+    <dialog class="shortcuts-dialog" id="shortcuts-dialog">
+      <div class="shortcuts-head">
+        <h2>快捷键</h2>
+        <button
+          type="button"
+          class="icon-btn"
+          id="close-help"
+          aria-label="关闭快捷键帮助"
+        >
+          <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path
+              d="M4.5 4.5l9 9M13.5 4.5l-9 9"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+      </div>
+      <dl class="shortcut-list">
+        <div class="shortcut-row">
+          <dt><kbd>空格</kbd></dt>
+          <dd>按住临时看 B</dd>
+        </div>
+        <div class="shortcut-row">
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt>
+          <dd>调整分隔位置；Shift 加速</dd>
+        </div>
+        <div class="shortcut-row">
+          <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt>
+          <dd>单图 / A/B / 多图</dd>
+        </div>
+        <div class="shortcut-row">
+          <dt><kbd>0</kbd></dt>
+          <dd>重置视图</dd>
+        </div>
+        <div class="shortcut-row">
+          <dt><kbd>T</kbd></dt>
+          <dd>切换深/浅主题</dd>
+        </div>
+        <div class="shortcut-row">
+          <dt><kbd>?</kbd></dt>
+          <dd>打开快捷键帮助</dd>
+        </div>
+      </dl>
+      <p class="shortcuts-note">
+        滚轮缩放，拖动画布平移；会话状态和导入图片保存在本机浏览器，不会上传。
+      </p>
+    </dialog>
+
+    <input id="file-input" type="file" accept="image/*" multiple hidden />
+
+    <script src="assets/embedded-images.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

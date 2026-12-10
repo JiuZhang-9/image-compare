@@ -1,8 +1,19 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Grid3X3, Maximize, Minus, Plus, RotateCw } from "lucide-react";
+import {
+  FlipHorizontal,
+  FlipVertical,
+  Grid3X3,
+  Maximize,
+  Minus,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  RotateCw,
+} from "lucide-react";
 import { useI18n } from "@/useI18n";
 import { useFrameScheduler } from "@/hooks/useFrameScheduler";
+import type { ImageMetadata } from "@/hooks/useImageMetadata";
 import type { LocalImage } from "@/types";
 import { haveSameDisplayImages } from "@/utils/imageDisplay";
 import {
@@ -12,15 +23,17 @@ import {
   type TransformState,
   zoomAtPoint,
 } from "@/utils/imageTransforms";
-import { getTransformKeyboardAction, isTextEditingTarget } from "@/utils/viewerKeyboard";
 import {
-  getMultiGridCardBasis,
-  getMultiGridCardHeight,
+  getRotationDegrees,
+  getTransformKeyboardAction,
+  isTextEditingTarget,
+} from "@/utils/viewerKeyboard";
+import {
   getPreferredMultiGridColumns,
   getResponsiveMultiGridColumns,
 } from "@/utils/multiGridLayout";
 import FileNameToggle from "./FileNameToggle";
-import FileNameOverlay from "./FileNameOverlay";
+import ImageInfoOverlay from "./ImageInfoOverlay";
 
 type DragState = {
   imageId: string;
@@ -34,8 +47,12 @@ type DragState = {
 
 type Props = {
   images: LocalImage[];
+  metadata: Record<string, ImageMetadata>;
+  selectedImageId: string | null;
   showFileNames: boolean;
   onToggleFileNames: () => void;
+  onSelectImage: (imageId: string) => void;
+  onOpenImage: (imageId: string) => void;
   onImageLoadError?: (imageId: string) => void;
 };
 
@@ -48,13 +65,18 @@ type PendingDragUpdate = {
 
 function MultiCompareView({
   images,
+  metadata,
+  selectedImageId,
   showFileNames,
   onToggleFileNames,
+  onSelectImage,
+  onOpenImage,
   onImageLoadError,
 }: Props) {
   const { t } = useI18n();
   const rootRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
+  const movedRef = useRef(false);
 
   const dragRef = useRef<DragState | null>(null);
 
@@ -64,6 +86,12 @@ function MultiCompareView({
   const [localTransforms, setLocalTransforms] = useState<Record<string, TransformState>>(
     {},
   );
+  const undoStackRef = useRef<
+    Array<{
+      globalTransform: TransformState;
+      localTransforms: Record<string, TransformState>;
+    }>
+  >([]);
 
   const [dragging, setDragging] = useState<{
     imageId: string;
@@ -205,17 +233,64 @@ function MultiCompareView({
     }));
   }
 
+  function pushMultiUndo() {
+    undoStackRef.current.push({
+      globalTransform: { ...globalTransform },
+      localTransforms: { ...localTransforms },
+    });
+
+    if (undoStackRef.current.length > 30) {
+      undoStackRef.current.shift();
+    }
+  }
+
+  function undoMultiReset() {
+    const snapshot = undoStackRef.current.pop();
+
+    if (!snapshot) {
+      return;
+    }
+
+    setGlobalTransform(snapshot.globalTransform);
+    setLocalTransforms(snapshot.localTransforms);
+    setDragging(null);
+    dragRef.current = null;
+  }
+
   function resetAllTransforms() {
+    pushMultiUndo();
     setGlobalTransform(DEFAULT_TRANSFORM);
     setLocalTransforms({});
     setDragging(null);
     dragRef.current = null;
   }
 
-  function rotateAllImages() {
+  function resetGlobalTransform() {
+    pushMultiUndo();
+    setGlobalTransform(DEFAULT_TRANSFORM);
+  }
+
+  function fitGlobalTransform() {
+    pushMultiUndo();
     setGlobalTransform((current) => ({
       ...current,
-      rotation: (current.rotation + 90) % 360,
+      zoom: 100,
+      x: 0,
+      y: 0,
+    }));
+  }
+
+  function rotateAllImages(degrees = 90) {
+    setGlobalTransform((current) => ({
+      ...current,
+      rotation: (current.rotation + degrees + 360) % 360,
+    }));
+  }
+
+  function toggleGlobalFlip(axis: "x" | "y") {
+    setGlobalTransform((current) => ({
+      ...current,
+      ...(axis === "x" ? { flipX: !current.flipX } : { flipY: !current.flipY }),
     }));
   }
 
@@ -225,7 +300,12 @@ function MultiCompareView({
         return;
       }
 
-      const action = getTransformKeyboardAction(event.key);
+      const action = getTransformKeyboardAction(event.key, {
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        shiftKey: event.shiftKey,
+        altKey: event.altKey,
+      });
 
       if (!action) {
         return;
@@ -243,18 +323,46 @@ function MultiCompareView({
         return;
       }
 
-      if (action === "reset-view") {
-        setGlobalTransform(DEFAULT_TRANSFORM);
-        setLocalTransforms({});
-        setDragging(null);
-        dragRef.current = null;
+      if (action === "undo") {
+        undoMultiReset();
         return;
       }
 
-      setGlobalTransform((current) => ({
-        ...current,
-        rotation: (current.rotation + 90) % 360,
-      }));
+      if (action === "flip-horizontal") {
+        toggleGlobalFlip("x");
+        return;
+      }
+
+      if (action === "flip-vertical") {
+        toggleGlobalFlip("y");
+        return;
+      }
+
+      if (action === "rotate-clockwise" || action === "rotate-counter-clockwise") {
+        const degrees = getRotationDegrees(event);
+        const step = action === "rotate-clockwise" ? degrees : -degrees;
+
+        setGlobalTransform((current) => ({
+          ...current,
+          rotation: (current.rotation + step + 360) % 360,
+        }));
+        return;
+      }
+
+      if (action === "fit-view") {
+        fitGlobalTransform();
+        return;
+      }
+
+      if (action === "reset-all") {
+        resetAllTransforms();
+        return;
+      }
+
+      if (action === "reset-view") {
+        resetGlobalTransform();
+        return;
+      }
     }
 
     window.addEventListener("keydown", handleKeyDown);
@@ -262,7 +370,18 @@ function MultiCompareView({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);
+  }, [
+    globalTransform,
+    localTransforms,
+    fitGlobalTransform,
+    resetAllTransforms,
+    resetGlobalTransform,
+    undoMultiReset,
+  ]);
+
+  useEffect(() => {
+    undoStackRef.current = [];
+  }, [images]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -299,6 +418,7 @@ function MultiCompareView({
   }, []);
 
   function resetLocalTransform(imageId: string) {
+    pushMultiUndo();
     const globalScale = globalTransform.zoom / 100;
 
     /*
@@ -340,6 +460,8 @@ function MultiCompareView({
         x: -globalTransform.x / globalScale,
         y: -globalTransform.y / globalScale,
         rotation: (360 - globalTransform.rotation) % 360,
+        flipX: false,
+        flipY: false,
       },
     }));
   }
@@ -351,6 +473,7 @@ function MultiCompareView({
 
     event.preventDefault();
 
+    movedRef.current = false;
     const local = event.altKey;
 
     const startTransform = local ? getLocalTransform(imageId) : globalTransform;
@@ -385,6 +508,10 @@ function MultiCompareView({
     const moveX = event.clientX - drag.startX;
     const moveY = event.clientY - drag.startY;
 
+    if (Math.abs(moveX) > 3 || Math.abs(moveY) > 3) {
+      movedRef.current = true;
+    }
+
     scheduleDragUpdate({
       imageId: drag.imageId,
       local: drag.local,
@@ -416,7 +543,7 @@ function MultiCompareView({
       return;
     }
 
-    resetAllTransforms();
+    onOpenImage(imageId);
   }
 
   if (images.length < 3) {
@@ -438,8 +565,7 @@ function MultiCompareView({
   const columns = getResponsiveMultiGridColumns(images.length, containerWidth);
   const rows = Math.max(1, Math.ceil(images.length / columns));
   const gridStyle = {
-    "--multi-grid-card-basis": getMultiGridCardBasis(columns),
-    "--multi-grid-card-height": getMultiGridCardHeight(rows),
+    "--multi-grid-columns": columns,
   } as React.CSSProperties;
 
   return (
@@ -450,7 +576,7 @@ function MultiCompareView({
           <div className="multi-compare-toolbar-actions multi-toolbar-portal-controls">
             <button
               type="button"
-              title={t("zoomOutAllImages")}
+              title={`${t("zoomOutAllImages")} · -`}
               aria-label={t("zoomOutAllImages")}
               onClick={() => changeGlobalZoom(-10)}
             >
@@ -460,7 +586,7 @@ function MultiCompareView({
             <button
               type="button"
               className="multi-zoom-value"
-              title={`${t("resetAllTransforms")}: ${globalTransform.zoom}% · ${globalTransform.rotation}°`}
+              title={`${t("resetAllTransforms")} · 0 (${globalTransform.zoom}% · ${globalTransform.rotation}°)`}
               aria-label={`${t("globalZoomLevel")}: ${globalTransform.zoom}%, ${t("rotationAngle")}: ${globalTransform.rotation}°`}
               aria-live="polite"
               aria-atomic="true"
@@ -471,7 +597,7 @@ function MultiCompareView({
 
             <button
               type="button"
-              title={t("zoomInAllImages")}
+              title={`${t("zoomInAllImages")} · +`}
               aria-label={t("zoomInAllImages")}
               onClick={() => changeGlobalZoom(10)}
             >
@@ -482,22 +608,64 @@ function MultiCompareView({
 
             <button
               type="button"
+              className={`transform-action-button transform-mirror-button${globalTransform.flipX ? " is-active" : ""}`}
+              title={`${t("mirrorHorizontal")} · D`}
+              aria-label={t("mirrorHorizontal")}
+              aria-pressed={globalTransform.flipX}
+              onClick={() => toggleGlobalFlip("x")}
+            >
+              <FlipHorizontal size={16} />
+              <span>{t("mirrorHorizontalShort")}</span>
+            </button>
+            <button
+              type="button"
+              className={`transform-action-button transform-mirror-button${globalTransform.flipY ? " is-active" : ""}`}
+              title={`${t("mirrorVertical")} · Ctrl+D`}
+              aria-label={t("mirrorVertical")}
+              aria-pressed={globalTransform.flipY}
+              onClick={() => toggleGlobalFlip("y")}
+            >
+              <FlipVertical size={16} />
+              <span>{t("mirrorVerticalShort")}</span>
+            </button>
+            <button
+              type="button"
               className="transform-action-button transform-rotate-button"
-              title={`${t("rotateAllImages")} (R)`}
+              title={`${t("rotateCounterClockwise")} 90° · Alt+R`}
+              aria-label={`${t("rotateCounterClockwise")} 90°`}
+              onClick={() => rotateAllImages(-90)}
+            >
+              <RotateCcw size={16} />
+              <span>-90°</span>
+            </button>
+            <button
+              type="button"
+              className="transform-action-button transform-rotate-button"
+              title={`${t("rotateAllImages")} · R / Shift+R 45° / Ctrl+R 180°`}
               aria-label={t("rotateAllImages")}
-              onClick={rotateAllImages}
+              onClick={() => rotateAllImages(90)}
             >
               <RotateCw size={16} />
               <span>{t("rotate90")}</span>
             </button>
             <button
               type="button"
-              className="transform-action-button transform-reset-button"
-              title={t("resetAllTransforms")}
-              aria-label={t("resetAllTransforms")}
-              onClick={resetAllTransforms}
+              className="transform-action-button transform-fit-button"
+              title={`${t("fitToWindow")} · F`}
+              aria-label={t("fitToWindow")}
+              onClick={fitGlobalTransform}
             >
               <Maximize size={16} />
+              <span>{t("fitToWindow")}</span>
+            </button>
+            <button
+              type="button"
+              className="transform-action-button transform-reset-button"
+              title={`${t("resetAllTitle")} · Ctrl+M`}
+              aria-label={t("resetAllTitle")}
+              onClick={resetAllTransforms}
+            >
+              <RefreshCw size={16} />
               <span>{t("resetAll")}</span>
             </button>
           </div>,
@@ -521,6 +689,15 @@ function MultiCompareView({
 
             const finalTransform = composeTransforms(globalTransform, local);
 
+            const info = metadata[image.id];
+            const normalizedRotation = ((finalTransform.rotation % 360) + 360) % 360;
+            const quarterTurn = normalizedRotation === 90 || normalizedRotation === 270;
+            const aspectRatio = info
+              ? quarterTurn
+                ? `${info.height} / ${info.width}`
+                : `${info.width} / ${info.height}`
+              : "3 / 2";
+
             const hasLocalAdjustment =
               local.zoom !== 100 ||
               local.x !== 0 ||
@@ -534,6 +711,7 @@ function MultiCompareView({
                 className={[
                   "grid-card",
                   "multi-compare-card",
+                  image.id === selectedImageId ? "is-selected" : "",
                   hasLocalAdjustment || isLocalDragging ? "is-local-adjusting" : "",
                 ]
                   .filter(Boolean)
@@ -543,10 +721,16 @@ function MultiCompareView({
                 <div
                   className="grid-image-area multi-compare-image-area"
                   data-image-id={image.id}
+                  style={{ aspectRatio }}
                   onPointerDown={(event) => handlePointerDown(event, image.id)}
                   onPointerMove={handlePointerMove}
                   onPointerUp={stopPointerDrag}
                   onPointerCancel={stopPointerDrag}
+                  onClick={() => {
+                    if (!movedRef.current) {
+                      onSelectImage(image.id);
+                    }
+                  }}
                   onDoubleClick={(event) => handleDoubleClick(event, image.id)}
                 >
                   <img
@@ -557,7 +741,7 @@ function MultiCompareView({
                     draggable={false}
                     onError={() => onImageLoadError?.(image.id)}
                     style={{
-                      transform: `translate(${finalTransform.x}px, ${finalTransform.y}px) scale(${finalTransform.zoom}) rotate(${finalTransform.rotation}deg)`,
+                      transform: `translate(${finalTransform.x}px, ${finalTransform.y}px) scale(${finalTransform.zoom}) rotate(${finalTransform.rotation}deg) scaleX(${finalTransform.flipX ? -1 : 1}) scaleY(${finalTransform.flipY ? -1 : 1})`,
                     }}
                   />
 
@@ -572,7 +756,12 @@ function MultiCompareView({
                   </span>
 
                   {showFileNames && (
-                    <FileNameOverlay fileName={image.name} className="grid-card-name" />
+                    <ImageInfoOverlay
+                      image={image}
+                      metadata={metadata[image.id]}
+                      className="grid-card-name"
+                      variant="compact"
+                    />
                   )}
                 </div>
               </div>
@@ -588,6 +777,10 @@ export default memo(MultiCompareView, (previous, next) => {
   return (
     haveSameDisplayImages(previous.images, next.images) &&
     previous.showFileNames === next.showFileNames &&
+    previous.metadata === next.metadata &&
+    previous.selectedImageId === next.selectedImageId &&
+    previous.onSelectImage === next.onSelectImage &&
+    previous.onOpenImage === next.onOpenImage &&
     previous.onToggleFileNames === next.onToggleFileNames &&
     previous.onImageLoadError === next.onImageLoadError
   );

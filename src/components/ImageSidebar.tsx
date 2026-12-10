@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import {
   Crosshair,
   GripVertical,
   Image as ImageIcon,
+  Pencil,
   RotateCcw,
   Search,
   Trash2,
@@ -12,6 +14,7 @@ import {
 import type { LocalImage } from "@/types";
 import { useI18n } from "@/useI18n";
 import { getDragAutoScrollAmount } from "@/utils/sidebarReorder";
+import { RenameDialog } from "@/components/RenameDialog";
 
 type Props = {
   images: LocalImage[];
@@ -21,6 +24,7 @@ type Props = {
   onSelect: (imageId: string) => void;
   onSetAsA: (imageId: string) => void;
   onSetAsB: (imageId: string) => void;
+  onRenameImage: (imageId: string, name: string) => void;
   onReorder: (imageId: string, toIndex: number) => void;
   onUndoReorder: () => void;
   canUndoReorder: boolean;
@@ -28,6 +32,7 @@ type Props = {
   canRestoreImportOrder: boolean;
   onDelete: (imageId: string) => void;
   onImageLoadError: (imageId: string) => void;
+  filterFocusRequest?: number;
 };
 
 export default function ImageSidebar({
@@ -38,6 +43,7 @@ export default function ImageSidebar({
   onSelect,
   onSetAsA,
   onSetAsB,
+  onRenameImage,
   onReorder,
   onUndoReorder,
   canUndoReorder,
@@ -45,12 +51,20 @@ export default function ImageSidebar({
   canRestoreImportOrder,
   onDelete,
   onImageLoadError,
+  filterFocusRequest = 0,
 }: Props) {
   const { t } = useI18n();
   const [filterQuery, setFilterQuery] = useState("");
   const [locatedImageId, setLocatedImageId] = useState<string | null>(null);
   const [draggedImageId, setDraggedImageId] = useState<string | null>(null);
   const [reorderAnnouncement, setReorderAnnouncement] = useState("");
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    imageId: string;
+  } | null>(null);
+  const [renameTarget, setRenameTarget] = useState<LocalImage | null>(null);
+  const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const [dropTarget, setDropTarget] = useState<{
     imageId: string;
     insertionIndex: number;
@@ -95,6 +109,51 @@ export default function ImageSidebar({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!contextMenu) {
+      return;
+    }
+
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (contextMenuRef.current?.contains(event.target as Node)) {
+        return;
+      }
+
+      setContextMenu(null);
+    };
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setContextMenu(null);
+      }
+    };
+    const closeMenu = () => setContextMenu(null);
+
+    window.addEventListener("pointerdown", closeOnOutsidePointer, true);
+    window.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("blur", closeMenu);
+    window.addEventListener("resize", closeMenu);
+
+    return () => {
+      window.removeEventListener("pointerdown", closeOnOutsidePointer, true);
+      window.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("blur", closeMenu);
+      window.removeEventListener("resize", closeMenu);
+    };
+  }, [contextMenu]);
+
+  useEffect(() => {
+    if (filterFocusRequest <= 0) {
+      return;
+    }
+
+    filterInputRef.current?.focus();
+    filterInputRef.current?.select();
+  }, [filterFocusRequest]);
+
+  const contextImage = contextMenu
+    ? (images.find((image) => image.id === contextMenu.imageId) ?? null)
+    : null;
 
   function clearDragState() {
     setDraggedImageId(null);
@@ -362,6 +421,15 @@ export default function ImageSidebar({
                   .join(" ")}
                 onDragOver={(event) => handleDragOver(event, image.id, index)}
                 onDrop={handleDrop}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setContextMenu({
+                    x: event.clientX,
+                    y: event.clientY,
+                    imageId: image.id,
+                  });
+                }}
               >
                 <button
                   type="button"
@@ -451,6 +519,54 @@ export default function ImageSidebar({
           })
         )}
       </div>
+
+      {contextMenu && contextImage
+        ? createPortal(
+            <div
+              ref={contextMenuRef}
+              role="menu"
+              aria-label={contextImage.name}
+              className="fixed z-50 min-w-44 rounded-control border border-app-border bg-app-surface-raised p-1 shadow-popover"
+              style={{
+                left: Math.max(8, Math.min(contextMenu.x, window.innerWidth - 200)),
+                top: Math.max(8, Math.min(contextMenu.y, window.innerHeight - 120)),
+              }}
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-body text-app-text hover:bg-app-surface-hover"
+                onClick={() => {
+                  setContextMenu(null);
+                  setRenameTarget(contextImage);
+                }}
+              >
+                <Pencil size={14} aria-hidden="true" />
+                {t("rename")}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-body text-app-text hover:bg-app-surface-hover"
+                onClick={() => {
+                  setContextMenu(null);
+                  onDelete(contextImage.id);
+                }}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                {t("delete")}
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
+
+      <RenameDialog
+        image={renameTarget}
+        onClose={() => setRenameTarget(null)}
+        onRename={onRenameImage}
+      />
 
       <div className="visually-hidden" role="status" aria-live="polite">
         {reorderAnnouncement}

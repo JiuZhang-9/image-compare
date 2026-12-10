@@ -23,6 +23,7 @@ type DialogProps = {
   title: string;
   description?: string;
   closeLabel?: string;
+  size?: "sm" | "lg";
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
@@ -35,6 +36,7 @@ export function Dialog({
   title,
   description,
   closeLabel = "关闭",
+  size = "sm",
   children,
   footer,
   className,
@@ -118,7 +120,8 @@ export function Dialog({
         tabIndex={-1}
         data-testid={testId}
         className={cn(
-          "flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-xl border border-app-border bg-app-surface-raised shadow-popover",
+          "flex max-h-full w-full flex-col overflow-hidden rounded-dialog border border-app-border bg-app-surface-raised shadow-popover outline-none focus-visible:outline-none",
+          size === "lg" ? "max-w-dialog-lg" : "max-w-dialog",
           className,
         )}
       >

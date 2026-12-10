@@ -1,40 +1,49 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
-  ChangeEvent,
   DragEvent,
   MouseEvent as ReactMouseEvent,
   WheelEvent as ReactWheelEvent,
 } from "react";
-import AppHeader from "@/components/AppHeader";
+import { X } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
 import ImageSidebar from "@/components/ImageSidebar";
 import ImportNotice from "@/components/ImportNotice";
-import StatusBar from "@/components/StatusBar";
 import SingleImageView from "@/components/SingleImageView";
 import ViewerToolbar from "@/components/ViewerToolbar";
-import { useImageLibrary } from "@/hooks/useImageLibrary";
-import { useI18n } from "./useI18n";
-import "./App.css";
 import MultiCompareView from "@/components/MultiCompareView";
 import ABCompareView from "@/components/ABCompareView";
 import AboutModal from "@/components/AboutModal";
-import type { Theme, ViewMode } from "@/types";
-import { getViewerKeyboardAction, isTextEditingTarget } from "@/utils/viewerKeyboard";
+import { SettingsDialog } from "@/components/SettingsDialog";
+import { Filmstrip } from "@/components/workbench/Filmstrip";
+import { Inspector } from "@/components/workbench/Inspector";
+import { WorkbenchStatusBar } from "@/components/workbench/WorkbenchStatusBar";
+import { WorkbenchTopBar } from "@/components/workbench/WorkbenchTopBar";
+import { useAppPreferences } from "@/hooks/useAppPreferences";
+import { useAutoUpdater } from "@/hooks/useAutoUpdater";
+import { useImageLibrary } from "@/hooks/useImageLibrary";
+import { useImageMetadata } from "@/hooks/useImageMetadata";
+import { useI18n } from "./useI18n";
+import "./App.css";
+import { IconButton, Button, Dialog } from "@/ui";
+import type { ViewMode } from "@/types";
+import {
+  clearImageSession,
+  loadImageSession,
+  saveImageSession,
+  type RestoredSessionImage,
+} from "@/utils/sessionStore";
+import {
+  getRotationDegrees,
+  getViewerKeyboardAction,
+  isTextEditingTarget,
+} from "@/utils/viewerKeyboard";
+import { getDividerPivot, getDividerPositionFromPivot } from "@/utils/splitGeometry";
+
+type CompareDisplayMode = "side" | "overlay";
 
 function App() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const savedTheme = localStorage.getItem("image-compare-theme");
-
-    if (savedTheme === "dark" || savedTheme === "gray" || savedTheme === "light") {
-      return savedTheme;
-    }
-
-    return "dark";
-  });
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("image-compare-theme", theme);
-  }, [theme]);
+  const preferences = useAppPreferences();
+  const updater = useAutoUpdater();
   const canvasRef = useRef<HTMLDivElement>(null);
   const imageLibrary = useImageLibrary();
   const {
@@ -48,6 +57,7 @@ function App() {
     selectImage,
     setAsImageA,
     setAsImageB,
+    renameImage,
     reorderImage,
     undoReorder,
     canUndoReorder,
@@ -58,11 +68,37 @@ function App() {
     clearImages,
     dismissImportNotice,
   } = imageLibrary;
-  const [viewMode, setViewMode] = useState<ViewMode>("single");
+  const [viewMode, setViewMode] = useState<ViewMode>("compare");
+  const [compareMode, setCompareMode] = useState<CompareDisplayMode>("overlay");
+  const [comparePosition, setComparePosition] = useState(50);
+  const [compareAngle, setCompareAngle] = useState(0);
+  const [comparePivot, setComparePivot] = useState({ x: 0.5, y: 0.5 });
+  const comparePositionRef = useRef(50);
+  const compareAngleRef = useRef(0);
+  const comparePivotRef = useRef({ x: 0.5, y: 0.5 });
+  const compareStageSizeRef = useRef({ width: 0, height: 0 });
   const [showAbout, setShowAbout] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [restorePrompt, setRestorePrompt] = useState<{
+    savedAt: number;
+    images: RestoredSessionImage[];
+  } | null>(null);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [filterFocusRequest, setFilterFocusRequest] = useState(0);
+  const [inspectorOpen, setInspectorOpen] = useState(
+    () => localStorage.getItem("image-compare-inspector-open") !== "false",
+  );
+  const [filmstripOpen, setFilmstripOpen] = useState(
+    () => localStorage.getItem("image-compare-filmstrip-open") !== "false",
+  );
+  const imageMetadata = useImageMetadata(images);
   const { t } = useI18n();
   const [zoom, setZoom] = useState(100);
   const [rotation, setRotation] = useState(0);
+  const [flipX, setFlipX] = useState(false);
+  const [flipY, setFlipY] = useState(false);
   const [compareHelp, setCompareHelp] = useState("");
   const [showFileNames, setShowFileNames] = useState(
     () => localStorage.getItem("image-compare-show-file-names") !== "false",
@@ -74,6 +110,315 @@ function App() {
   useEffect(() => {
     localStorage.setItem("image-compare-show-file-names", String(showFileNames));
   }, [showFileNames]);
+
+  useEffect(() => {
+    localStorage.setItem("image-compare-inspector-open", String(inspectorOpen));
+  }, [inspectorOpen]);
+
+  useEffect(() => {
+    localStorage.setItem("image-compare-filmstrip-open", String(filmstripOpen));
+  }, [filmstripOpen]);
+
+  useEffect(() => {
+    comparePositionRef.current = comparePosition;
+  }, [comparePosition]);
+
+  useEffect(() => {
+    compareAngleRef.current = compareAngle;
+  }, [compareAngle]);
+
+  const handleCompareStageSize = useCallback(
+    (size: { width: number; height: number }) => {
+      compareStageSizeRef.current = size;
+
+      if (size.width > 0 && size.height > 0) {
+        const pivot = comparePivotRef.current;
+        const nextPosition = getDividerPositionFromPivot(
+          size.width,
+          size.height,
+          compareAngleRef.current,
+          { x: pivot.x * size.width, y: pivot.y * size.height },
+        );
+
+        comparePositionRef.current = nextPosition;
+        setComparePosition(nextPosition);
+      }
+    },
+    [],
+  );
+
+  const handleComparePositionChange = useCallback((nextPosition: number) => {
+    const { width, height } = compareStageSizeRef.current;
+
+    if (width > 0 && height > 0) {
+      const pivot = getDividerPivot(width, height, nextPosition, compareAngleRef.current);
+      const nextPivot = {
+        x: Math.min(1, Math.max(0, pivot.x / width)),
+        y: Math.min(1, Math.max(0, pivot.y / height)),
+      };
+
+      comparePivotRef.current = nextPivot;
+      setComparePivot(nextPivot);
+    }
+
+    comparePositionRef.current = nextPosition;
+    setComparePosition(nextPosition);
+  }, []);
+
+  const handleComparePivotChange = useCallback((nextPivot: { x: number; y: number }) => {
+    const normalized = {
+      x: Math.min(1, Math.max(0, nextPivot.x)),
+      y: Math.min(1, Math.max(0, nextPivot.y)),
+    };
+    comparePivotRef.current = normalized;
+    setComparePivot(normalized);
+
+    const { width, height } = compareStageSizeRef.current;
+
+    if (width > 0 && height > 0) {
+      const nextPosition = getDividerPositionFromPivot(
+        width,
+        height,
+        compareAngleRef.current,
+        { x: normalized.x * width, y: normalized.y * height },
+      );
+
+      comparePositionRef.current = nextPosition;
+      setComparePosition(nextPosition);
+    }
+  }, []);
+
+  const handleCompareRotate = useCallback((nextAngle: number) => {
+    const { width, height } = compareStageSizeRef.current;
+
+    if (width > 0 && height > 0) {
+      const pivot = comparePivotRef.current;
+      const nextPosition = getDividerPositionFromPivot(width, height, nextAngle, {
+        x: pivot.x * width,
+        y: pivot.y * height,
+      });
+
+      comparePositionRef.current = nextPosition;
+      setComparePosition(nextPosition);
+    }
+
+    compareAngleRef.current = nextAngle;
+    setCompareAngle(nextAngle);
+  }, []);
+
+  const handleCompareRestore = useCallback(
+    (nextPosition: number, nextAngle: number, nextPivot: { x: number; y: number }) => {
+      comparePositionRef.current = nextPosition;
+      compareAngleRef.current = nextAngle;
+      comparePivotRef.current = nextPivot;
+      setComparePosition(nextPosition);
+      setCompareAngle(nextAngle);
+      setComparePivot(nextPivot);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void loadImageSession().then((session) => {
+      if (cancelled) {
+        return;
+      }
+
+      if (session) {
+        setRestorePrompt(session);
+      }
+
+      setSessionReady(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!sessionReady || restorePrompt) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (images.length === 0) {
+        void clearImageSession();
+      } else {
+        void saveImageSession(images);
+      }
+    }, 600);
+
+    return () => window.clearTimeout(timer);
+  }, [images, restorePrompt, sessionReady]);
+
+  function restoreLastSession() {
+    if (!restorePrompt) {
+      return;
+    }
+
+    const files = restorePrompt.images.map(
+      (image, index) =>
+        new File([image.blob], image.name, {
+          type: image.type,
+          lastModified: image.lastModified ?? Date.now() - index,
+        }),
+    );
+
+    setRestorePrompt(null);
+    void addImageFiles(
+      files,
+      restorePrompt.images.map((image) => image.path),
+    );
+  }
+
+  function discardLastSession() {
+    setRestorePrompt(null);
+    void clearImageSession();
+  }
+
+  useEffect(() => {
+    const api = window.electronAPI;
+
+    if (!api) {
+      return;
+    }
+
+    const unsubscribeSettings = api.app.onOpenSettings(() => {
+      setShowAbout(false);
+      setSettingsOpen(true);
+    });
+    const unsubscribeAbout = api.app.onOpenAbout(() => {
+      setSettingsOpen(false);
+      setShowAbout(true);
+    });
+
+    return () => {
+      unsubscribeSettings();
+      unsubscribeAbout();
+    };
+  }, []);
+
+  useEffect(() => {
+    function handleShortcut(event: globalThis.KeyboardEvent) {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+        return;
+      }
+
+      if (showAbout || settingsOpen || confirmClearOpen) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+
+      if (key === ",") {
+        event.preventDefault();
+        setSettingsOpen(true);
+        return;
+      }
+
+      if (key === "b") {
+        event.preventDefault();
+
+        if (event.shiftKey) {
+          setInspectorOpen((open) => !open);
+        } else {
+          setLibraryOpen((open) => !open);
+        }
+
+        return;
+      }
+
+      if (key === "f") {
+        event.preventDefault();
+        setLibraryOpen(true);
+        setFilterFocusRequest((request) => request + 1);
+      }
+    }
+
+    window.addEventListener("keydown", handleShortcut);
+
+    return () => {
+      window.removeEventListener("keydown", handleShortcut);
+    };
+  }, [confirmClearOpen, settingsOpen, showAbout]);
+
+  useEffect(() => {
+    function handleViewShortcut(event: globalThis.KeyboardEvent) {
+      if (isTextEditingTarget(event.target)) {
+        return;
+      }
+
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+
+      if (showAbout || settingsOpen || confirmClearOpen) {
+        return;
+      }
+
+      if (event.key === " ") {
+        const target = event.target;
+
+        if (
+          target instanceof HTMLElement &&
+          target.closest("button, a, input, textarea, select, [role='button']")
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        setFilmstripOpen((open) => !open);
+        return;
+      }
+
+      if (event.key === "Tab" && !event.shiftKey) {
+        if (libraryOpen) {
+          return;
+        }
+
+        event.preventDefault();
+        setShowFileNames((current) => !current);
+        return;
+      }
+
+      if (event.shiftKey) {
+        return;
+      }
+
+      if (event.key === "1") {
+        event.preventDefault();
+        setViewMode("single");
+        return;
+      }
+
+      if (event.key === "2") {
+        event.preventDefault();
+        setViewMode("compare");
+        setCompareMode("overlay");
+        return;
+      }
+
+      if (event.key === "3") {
+        event.preventDefault();
+        setViewMode("grid");
+        return;
+      }
+
+      if (event.key.toLowerCase() === "v" && viewMode === "compare") {
+        event.preventDefault();
+        setCompareMode((current) => (current === "side" ? "overlay" : "side"));
+      }
+    }
+
+    window.addEventListener("keydown", handleViewShortcut);
+
+    return () => {
+      window.removeEventListener("keydown", handleViewShortcut);
+    };
+  }, [confirmClearOpen, libraryOpen, settingsOpen, showAbout, viewMode]);
 
   /*
    * A/BCompareView 内部保存着“同步 / 调整 A / 调整 B”状态，
@@ -114,11 +459,103 @@ function App() {
       selectImage(imageId);
       setZoom(100);
       setRotation(0);
+      setFlipX(false);
+      setFlipY(false);
       setPan({ x: 0, y: 0 });
       setIsPanning(false);
+      singleUndoRef.current = [];
     },
     [selectImage],
   );
+
+  const openImageInSingleView = useCallback(
+    (imageId: string) => {
+      selectImageWithReset(imageId);
+      setViewMode("single");
+    },
+    [selectImageWithReset],
+  );
+
+  const swapCompareImages = useCallback(() => {
+    if (compareAImage && compareBImage) {
+      setAsImageA(compareBImage.id);
+    }
+  }, [compareAImage, compareBImage, setAsImageA]);
+
+  useEffect(() => {
+    function handleSingleImageCycle(event: globalThis.KeyboardEvent) {
+      if (
+        viewMode !== "single" ||
+        isTextEditingTarget(event.target) ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        showAbout ||
+        settingsOpen ||
+        confirmClearOpen ||
+        images.length < 2 ||
+        event.key.toLowerCase() !== "c"
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+
+      const currentIndex = images.findIndex((image) => image.id === selectedId);
+      const nextIndex = event.shiftKey
+        ? currentIndex <= 0
+          ? images.length - 1
+          : currentIndex - 1
+        : currentIndex < 0 || currentIndex >= images.length - 1
+          ? 0
+          : currentIndex + 1;
+
+      selectImageWithReset(images[nextIndex].id);
+    }
+
+    window.addEventListener("keydown", handleSingleImageCycle);
+
+    return () => {
+      window.removeEventListener("keydown", handleSingleImageCycle);
+    };
+  }, [
+    confirmClearOpen,
+    images,
+    selectedId,
+    selectImageWithReset,
+    settingsOpen,
+    showAbout,
+    viewMode,
+  ]);
+
+  useEffect(() => {
+    function handleSwapShortcut(event: globalThis.KeyboardEvent) {
+      if (
+        isTextEditingTarget(event.target) ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey ||
+        showAbout ||
+        settingsOpen ||
+        confirmClearOpen ||
+        viewMode !== "compare"
+      ) {
+        return;
+      }
+
+      if (event.key.toLowerCase() === "c") {
+        event.preventDefault();
+        swapCompareImages();
+      }
+    }
+
+    window.addEventListener("keydown", handleSwapShortcut);
+
+    return () => {
+      window.removeEventListener("keydown", handleSwapShortcut);
+    };
+  }, [confirmClearOpen, settingsOpen, showAbout, swapCompareImages, viewMode]);
 
   const panStartRef = useRef({
     mouseX: 0,
@@ -126,6 +563,16 @@ function App() {
     panX: 0,
     panY: 0,
   });
+  const singleUndoRef = useRef<
+    Array<{
+      zoom: number;
+      rotation: number;
+      flipX: boolean;
+      flipY: boolean;
+      pan: { x: number; y: number };
+    }>
+  >([]);
+
   useEffect(() => {
     function handleWindowKeyDown(event: KeyboardEvent) {
       if (isTextEditingTarget(event.target)) {
@@ -136,6 +583,10 @@ function App() {
         key: event.key,
         viewMode,
         imageCount: images.length,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        shiftKey: event.shiftKey,
+        altKey: event.altKey,
       });
 
       if (!action) {
@@ -159,19 +610,42 @@ function App() {
         return;
       }
 
-      if (action === "reset-view") {
-        setZoom(100);
-        setRotation(0);
-        setPan({
-          x: 0,
-          y: 0,
-        });
-        setIsPanning(false);
+      if (action === "undo") {
+        undoSingleReset();
         return;
       }
 
-      if (action === "rotate-clockwise") {
-        setRotation((currentRotation) => (currentRotation + 90) % 360);
+      if (action === "flip-horizontal") {
+        setFlipX((current) => !current);
+        return;
+      }
+
+      if (action === "flip-vertical") {
+        setFlipY((current) => !current);
+        return;
+      }
+
+      if (action === "rotate-clockwise" || action === "rotate-counter-clockwise") {
+        const degrees = getRotationDegrees(event);
+
+        setRotation((currentRotation) => {
+          const nextRotation =
+            action === "rotate-clockwise"
+              ? currentRotation + degrees
+              : currentRotation - degrees;
+
+          return (nextRotation + 360) % 360;
+        });
+        return;
+      }
+
+      if (action === "fit-view") {
+        fitSingleView();
+        return;
+      }
+
+      if (action === "reset-view" || action === "reset-all") {
+        resetSingleView();
         return;
       }
 
@@ -195,14 +669,18 @@ function App() {
     return () => {
       window.removeEventListener("keydown", handleWindowKeyDown);
     };
-  }, [images, selectImageWithReset, selectedId, viewMode]);
+  }, [
+    images,
+    resetSingleView,
+    selectImageWithReset,
+    selectedId,
+    undoSingleReset,
+    fitSingleView,
+    viewMode,
+  ]);
 
-  function handleImport(event: ChangeEvent<HTMLInputElement>) {
-    if (event.target.files) {
-      addImageFiles(event.target.files);
-    }
-
-    event.target.value = "";
+  function handleFiles(files: FileList) {
+    void addImageFiles(files);
   }
   function handleDragEnter(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
@@ -242,6 +720,11 @@ function App() {
     clearImages();
     setZoom(100);
     setRotation(0);
+    setFlipX(false);
+    setFlipY(false);
+    setComparePosition(50);
+    setCompareAngle(0);
+    singleUndoRef.current = [];
     setPan({
       x: 0,
       y: 0,
@@ -257,14 +740,65 @@ function App() {
     setZoom((currentZoom) => Math.max(currentZoom - 10, 10));
   }
 
-  function resetView() {
+  function fitSingleView() {
+    singleUndoRef.current.push({
+      zoom,
+      rotation,
+      flipX,
+      flipY,
+      pan: { ...pan },
+    });
+
+    if (singleUndoRef.current.length > 30) {
+      singleUndoRef.current.shift();
+    }
+
+    setZoom(100);
+    setPan({ x: 0, y: 0 });
+    setIsPanning(false);
+  }
+
+  function resetSingleView() {
+    singleUndoRef.current.push({
+      zoom,
+      rotation,
+      flipX,
+      flipY,
+      pan: { ...pan },
+    });
+
+    if (singleUndoRef.current.length > 30) {
+      singleUndoRef.current.shift();
+    }
+
     setZoom(100);
     setRotation(0);
+    setFlipX(false);
+    setFlipY(false);
     setPan({
       x: 0,
       y: 0,
     });
     setIsPanning(false);
+  }
+
+  function undoSingleReset() {
+    const snapshot = singleUndoRef.current.pop();
+
+    if (!snapshot) {
+      return;
+    }
+
+    setZoom(snapshot.zoom);
+    setRotation(snapshot.rotation);
+    setFlipX(snapshot.flipX);
+    setFlipY(snapshot.flipY);
+    setPan(snapshot.pan);
+    setIsPanning(false);
+  }
+
+  function resetView() {
+    resetSingleView();
   }
 
   function handleCanvasWheel(event: ReactWheelEvent<HTMLDivElement>) {
@@ -390,83 +924,97 @@ function App() {
 
     setRotation((currentRotation) => (currentRotation + 90) % 360);
   }
-  /*
-   * 三种查看模式分别使用自己的底部快捷键提示。
-   */
-  const singleStatusHelp = [
-    t("wheelZoom"),
-    t("dragToPan"),
-    t("doubleClickReset"),
-    t("singleKeyboardHelp"),
-  ].join(" | ");
 
-  const compareStatusHelp =
-    compareHelp ||
-    [
-      `${t("current")}: ${t("syncBothImages")}`,
-      t("wheelZoom"),
-      t("dragToPan"),
-      t("switchBackToSync"),
-    ].join(" | ");
+  function handleRotateCounterClockwise() {
+    if (viewMode !== "single") {
+      return;
+    }
 
-  const gridStatusHelp = [
-    t("gridShortcutScroll"),
-    t("gridShortcutZoomAll"),
-    t("gridShortcutPanAll"),
-    t("gridShortcutZoomOne"),
-    t("gridShortcutPanOne"),
-    t("gridShortcutResetOne"),
-    t("gridShortcutResetAll"),
-    t("gridKeyboardHelp"),
-  ].join(" | ");
+    setRotation((currentRotation) => (currentRotation - 90 + 360) % 360);
+  }
+  const totalSize = images.reduce((total, image) => total + image.size, 0);
 
-  const currentStatusHelp =
-    viewMode === "single"
-      ? singleStatusHelp
-      : viewMode === "compare"
-        ? compareStatusHelp
-        : gridStatusHelp;
-  const currentCompactStatusHelp =
-    viewMode === "single"
-      ? t("singleKeyboardHelp")
-      : viewMode === "compare"
-        ? t("compareKeyboardHelp")
-        : t("gridKeyboardHelp");
   return (
-    <div className="app">
-      <AppHeader
-        theme={theme}
+    <div
+      className="flex h-full w-full flex-col overflow-hidden bg-app-bg text-app-text"
+      data-ui="next"
+    >
+      <WorkbenchTopBar
+        theme={preferences.resolvedTheme}
         viewMode={viewMode}
-        onThemeChange={setTheme}
+        imageCount={images.length}
+        hasImages={images.length > 0}
         onViewModeChange={setViewMode}
-        onImport={handleImport}
-        onClear={handleClear}
-        onAbout={() => setShowAbout(true)}
+        onToggleTheme={preferences.toggleTheme}
+        onFiles={handleFiles}
+        onClear={() => setConfirmClearOpen(true)}
+        libraryOpen={libraryOpen}
+        onToggleLibrary={() => setLibraryOpen((open) => !open)}
+        inspectorOpen={inspectorOpen}
+        onToggleInspector={() => setInspectorOpen((open) => !open)}
+        onOpenSettings={() => {
+          setShowAbout(false);
+          setSettingsOpen(true);
+        }}
+        onAbout={() => {
+          setSettingsOpen(false);
+          setShowAbout(true);
+        }}
       />
 
-      {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
+      {importNotice ? (
+        <div className="pointer-events-none fixed top-14 left-1/2 z-50 -translate-x-1/2">
+          <div className="pointer-events-auto">
+            <ImportNotice message={importNotice} onDismiss={dismissImportNotice} />
+          </div>
+        </div>
+      ) : null}
 
-      <ImportNotice message={importNotice} onDismiss={dismissImportNotice} />
+      <div className="flex min-h-0 flex-1">
+        <aside
+          className="wb-library shrink-0 overflow-hidden border-r border-app-border bg-app-surface"
+          style={{ width: libraryOpen ? "20rem" : "0px", opacity: libraryOpen ? 1 : 0 }}
+          aria-label={t("library")}
+          aria-hidden={!libraryOpen}
+          inert={!libraryOpen}
+          data-testid="library-panel"
+          data-open={libraryOpen ? "true" : "false"}
+        >
+          <div className="wb-library-content flex h-full shrink-0 flex-col">
+            <div className="flex h-12 shrink-0 items-center justify-between border-b border-app-border px-4">
+              <h2 className="text-title font-semibold text-app-text">{t("library")}</h2>
+              <IconButton
+                size="sm"
+                label={t("close")}
+                onClick={() => setLibraryOpen(false)}
+              >
+                <X size={16} aria-hidden="true" />
+              </IconButton>
+            </div>
+            <div className="min-h-0 flex-1">
+              <ImageSidebar
+                images={images}
+                selectedImageId={selectedImage?.id ?? null}
+                compareAId={compareAImage?.id ?? null}
+                compareBId={compareBImage?.id ?? null}
+                onSelect={selectImageWithReset}
+                onSetAsA={setAsImageA}
+                onSetAsB={setAsImageB}
+                onRenameImage={renameImage}
+                onReorder={reorderImage}
+                onUndoReorder={undoReorder}
+                canUndoReorder={canUndoReorder}
+                onRestoreImportOrder={restoreImportOrder}
+                canRestoreImportOrder={canRestoreImportOrder}
+                onDelete={deleteImage}
+                onImageLoadError={handleImageLoadError}
+                filterFocusRequest={filterFocusRequest}
+              />
+            </div>
+          </div>
+        </aside>
 
-      <div className="workspace">
-        <ImageSidebar
-          images={images}
-          selectedImageId={selectedImage?.id ?? null}
-          compareAId={compareAImage?.id ?? null}
-          compareBId={compareBImage?.id ?? null}
-          onSelect={selectImageWithReset}
-          onSetAsA={setAsImageA}
-          onSetAsB={setAsImageB}
-          onReorder={reorderImage}
-          onUndoReorder={undoReorder}
-          canUndoReorder={canUndoReorder}
-          onRestoreImportOrder={restoreImportOrder}
-          canRestoreImportOrder={canRestoreImportOrder}
-          onDelete={deleteImage}
-          onImageLoadError={handleImageLoadError}
-        />
-
-        <main className="viewer">
+        <main className="flex min-w-0 flex-1 flex-col">
           <ViewerToolbar
             viewMode={viewMode}
             zoom={zoom}
@@ -475,6 +1023,12 @@ function App() {
             onZoomIn={zoomIn}
             onReset={resetView}
             onRotate={handleRotateClockwise}
+            onRotateCounterClockwise={handleRotateCounterClockwise}
+            onFit={fitSingleView}
+            flipX={flipX}
+            flipY={flipY}
+            onFlipHorizontal={() => setFlipX((current) => !current)}
+            onFlipVertical={() => setFlipY((current) => !current)}
             showFileNames={showFileNames}
             onToggleFileNames={toggleFileNames}
           />
@@ -508,12 +1062,15 @@ function App() {
                 {viewMode === "single" && selectedImage && (
                   <SingleImageView
                     image={selectedImage}
+                    metadata={imageMetadata[selectedImage.id]}
                     showFileName={showFileNames}
                     rotation={rotation}
                     onImageLoadError={handleImageLoadError}
                     transform={`translate(${pan.x}px, ${pan.y}px) scale(${
                       zoom / 100
-                    }) rotate(${rotation}deg)`}
+                    }) rotate(${rotation}deg) scaleX(${flipX ? -1 : 1}) scaleY(${
+                      flipY ? -1 : 1
+                    })`}
                   />
                 )}
 
@@ -521,16 +1078,33 @@ function App() {
                   <ABCompareView
                     imageA={compareAImage}
                     imageB={compareBImage}
+                    compareMode={compareMode}
+                    onCompareModeChange={setCompareMode}
+                    comparePosition={comparePosition}
+                    onComparePositionChange={handleComparePositionChange}
+                    compareAngle={compareAngle}
+                    comparePivot={comparePivot}
+                    onCompareAngleChange={setCompareAngle}
+                    onCompareRotate={handleCompareRotate}
+                    onComparePivotChange={handleComparePivotChange}
+                    onCompareRestore={handleCompareRestore}
+                    onStageSizeChange={handleCompareStageSize}
                     onHelpChange={setCompareHelp}
                     showFileNames={showFileNames}
+                    imagesMetadata={imageMetadata}
                     onImageLoadError={handleImageLoadError}
                     onToggleFileNames={toggleFileNames}
+                    onSwapImages={swapCompareImages}
                   />
                 )}
                 {viewMode === "grid" && (
                   <MultiCompareView
                     images={images}
+                    metadata={imageMetadata}
+                    selectedImageId={selectedImage?.id ?? null}
                     showFileNames={showFileNames}
+                    onSelectImage={selectImageWithReset}
+                    onOpenImage={openImageInSingleView}
                     onImageLoadError={handleImageLoadError}
                     onToggleFileNames={toggleFileNames}
                   />
@@ -539,16 +1113,115 @@ function App() {
             )}
           </div>
 
-          <StatusBar
-            imageCount={images.length}
+          <Filmstrip
+            open={filmstripOpen}
+            onToggle={() => setFilmstripOpen((open) => !open)}
+            images={images}
+            selectedId={selectedImage?.id ?? null}
+            compareAId={compareAImage?.id ?? null}
+            compareBId={compareBImage?.id ?? null}
             viewMode={viewMode}
-            rotation={rotation}
-            zoom={zoom}
-            help={currentStatusHelp}
-            compactHelp={currentCompactStatusHelp}
+            metadata={imageMetadata}
+            onSelect={selectImageWithReset}
+            onSetA={setAsImageA}
+            onSetB={setAsImageB}
+            onReorder={reorderImage}
+            onRename={renameImage}
+            onToggleLibrary={() => setLibraryOpen((open) => !open)}
           />
         </main>
+
+        <Inspector
+          images={images}
+          selectedImage={selectedImage}
+          compareAImage={compareAImage}
+          compareBImage={compareBImage}
+          viewMode={viewMode}
+          zoom={zoom}
+          comparePosition={comparePosition}
+          compareAngle={compareAngle}
+          onCompareAngleChange={handleCompareRotate}
+          compareHelp={compareHelp}
+          metadata={imageMetadata}
+          onDelete={deleteImage}
+          open={inspectorOpen}
+          onClose={() => setInspectorOpen(false)}
+        />
       </div>
+
+      <WorkbenchStatusBar
+        imageCount={images.length}
+        totalSize={totalSize}
+        viewMode={viewMode}
+        zoom={zoom}
+        selectedImage={selectedImage}
+        compareBImage={compareBImage}
+        metadata={imageMetadata}
+      />
+
+      {showAbout && (
+        <AboutModal
+          onClose={() => setShowAbout(false)}
+          preferences={preferences}
+          updater={updater}
+        />
+      )}
+
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        preferences={preferences}
+      />
+
+      <Dialog
+        open={Boolean(restorePrompt)}
+        onClose={discardLastSession}
+        title={t("restoreTitle")}
+        description={t("restoreDescription")}
+        closeLabel={t("close")}
+        footer={
+          <>
+            <Button variant="secondary" onClick={discardLastSession}>
+              {t("restoreDiscard")}
+            </Button>
+            <Button variant="primary" onClick={restoreLastSession}>
+              {t("restoreAction")}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-body text-app-muted">
+          {restorePrompt?.images.length ?? 0} {t("imageUnit")}
+        </p>
+      </Dialog>
+
+      <Dialog
+        open={confirmClearOpen}
+        onClose={() => setConfirmClearOpen(false)}
+        title={t("clearTitle")}
+        description={t("clearDescription")}
+        closeLabel={t("close")}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmClearOpen(false)}>
+              {t("cancel")}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                handleClear();
+                setConfirmClearOpen(false);
+              }}
+            >
+              {t("clearConfirm")}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-body text-app-muted">
+          {images.length} {t("imageUnit")}
+        </p>
+      </Dialog>
     </div>
   );
 }

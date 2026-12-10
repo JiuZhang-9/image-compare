@@ -1,183 +1,259 @@
-import { useEffect, useRef, useState } from "react";
-import { Copy, ExternalLink, Heart, Info, MessageCircle, X } from "lucide-react";
+import { Code2, Download, ExternalLink, RefreshCw, Rocket } from "lucide-react";
+import logoImage from "@/assets/logo.png";
+import { changelogForLanguage, REPO_URL, RELEASES_URL, TECH_STACK } from "@/config/app";
+import type { AppPreferences } from "@/hooks/useAppPreferences";
+import type { AutoUpdater } from "@/hooks/useAutoUpdater";
+import type { UpdaterState } from "@/types";
+import { Button, Dialog, Switch } from "@/ui";
 import { useI18n } from "@/useI18n";
-import wechatPayImage from "@/assets/support/wechat-pay-scan.jpg";
-import alipayImage from "@/assets/support/alipay-scan.jpg";
 
-type Props = { onClose: () => void };
+type Props = {
+  onClose: () => void;
+  preferences: AppPreferences;
+  updater: AutoUpdater;
+};
 
-const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.0.0-dev";
-const QQ_GROUP = "748934113";
-
-export default function AboutModal({ onClose }: Props) {
-  const { t } = useI18n();
-  const [activeTab, setActiveTab] = useState<"software" | "feedback" | "support">(
-    "software",
-  );
-  const dialogRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      previousFocus?.focus();
-    };
-  }, [onClose]);
-
-  async function copyQqGroup() {
-    await navigator.clipboard?.writeText(QQ_GROUP);
+function openExternal(url: string) {
+  if (window.electronAPI) {
+    void window.electronAPI.app.openExternal(url);
+    return;
   }
 
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function updateMessage(state: UpdaterState) {
+  switch (state.status) {
+    case "checking":
+      return "checking";
+    case "available":
+      return "available";
+    case "not-available":
+      return "not-available";
+    case "downloading":
+      return "downloading";
+    case "downloaded":
+      return "downloaded";
+    case "error":
+      return "error";
+    case "development":
+      return "development";
+    case "unavailable":
+      return "unavailable";
+    default:
+      return "idle";
+  }
+}
+
+export default function AboutModal({ onClose, preferences, updater }: Props) {
+  const { t, language } = useI18n();
+  const { appSettings, updateAppSettings } = preferences;
+  const { state, info } = updater;
+  const status = updateMessage(state);
+  const version = info.version;
+  const changelog = changelogForLanguage(language);
+  const busy = state.status === "checking" || state.status === "downloading";
+
   return (
-    <div
-      className="about-overlay"
-      role="presentation"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    <Dialog
+      open
+      onClose={onClose}
+      title={t("aboutTitle")}
+      description={t("aboutSubtitle")}
+      closeLabel={t("closeAbout")}
+      size="lg"
+      testId="about-dialog"
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          {t("settingsDone")}
+        </Button>
+      }
     >
-      <div
-        className="about-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="about-title"
-        tabIndex={-1}
-        ref={dialogRef}
-      >
-        <div className="about-dialog-header">
-          <div className="about-heading">
-            <Info size={20} aria-hidden="true" />
-            <div>
-              <h2 id="about-title">{t("aboutTitle")}</h2>
-              <p>{t("aboutSubtitle")}</p>
+      <div className="space-y-5">
+        <section className="flex items-start gap-3">
+          <img
+            src={logoImage}
+            alt=""
+            className="size-12 shrink-0 rounded-control border border-app-border"
+          />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <h3 className="text-title font-semibold text-app-text">{t("appTitle")}</h3>
+              <span className="text-caption text-app-muted">
+                {t("aboutVersion")} {version}
+              </span>
             </div>
+            <p className="mt-1 text-body leading-relaxed text-app-muted">
+              {t("aboutDescription")}
+            </p>
           </div>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={onClose}
-            aria-label={t("closeAbout")}
-            title={t("closeAbout")}
-          >
-            <X size={18} />
-          </button>
-        </div>
+        </section>
 
-        <div className="about-tabs" role="tablist" aria-label={t("aboutSections")}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "software"}
-            className={activeTab === "software" ? "active" : ""}
-            onClick={() => setActiveTab("software")}
-          >
-            <Info size={16} />
-            {t("aboutSoftware")}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "feedback"}
-            className={activeTab === "feedback" ? "active" : ""}
-            onClick={() => setActiveTab("feedback")}
-          >
-            <MessageCircle size={16} />
-            {t("aboutFeedback")}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "support"}
-            className={activeTab === "support" ? "active" : ""}
-            onClick={() => setActiveTab("support")}
-          >
-            <Heart size={16} />
-            {t("aboutSupport")}
-          </button>
-        </div>
+        <section className="rounded-control border border-app-border bg-app-surface">
+          <header className="flex items-center gap-2 border-b border-app-border px-3 py-2 text-caption font-semibold text-app-subtle">
+            <RefreshCw size={13} aria-hidden="true" />
+            {t("aboutUpdates")}
+          </header>
+          <div className="space-y-3 px-3 py-3">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-body text-app-text">{t("autoCheckUpdates")}</span>
+              <Switch
+                checked={appSettings.autoCheckUpdates}
+                onChange={(checked) =>
+                  void updateAppSettings({ autoCheckUpdates: checked })
+                }
+                label={t("autoCheckUpdates")}
+              />
+            </div>
 
-        <div className="about-content">
-          {activeTab === "software" && (
-            <section role="tabpanel" className="about-panel">
-              <div className="about-version">
-                <strong>{t("appTitle")}</strong>
-                <span>v{APP_VERSION}</span>
-              </div>
-              <p>{t("aboutDescription")}</p>
-              <h3>{t("aboutFeatures")}</h3>
-              <ul>
-                <li>{t("aboutFeatureSingle")}</li>
-                <li>{t("aboutFeatureCompare")}</li>
-                <li>{t("aboutFeatureLocal")}</li>
-              </ul>
-              <h3>{t("aboutRoadmap")}</h3>
-              <p>{t("aboutRoadmapText")}</p>
-              <div className="about-links">
-                <a
-                  href="https://github.com/ZiDongLai/image-compare"
-                  target="_blank"
-                  rel="noreferrer"
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                leadingIcon={<RefreshCw size={14} aria-hidden="true" />}
+                onClick={() => void updater.check()}
+                disabled={busy}
+              >
+                {status === "checking" ? t("checkingForUpdates") : t("checkForUpdates")}
+              </Button>
+
+              {state.status === "available" ? (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  leadingIcon={<Download size={14} aria-hidden="true" />}
+                  onClick={() => void updater.download()}
                 >
-                  GitHub <ExternalLink size={14} />
-                </a>
-                <span>{t("aboutLicense")}: MIT</span>
-              </div>
-            </section>
-          )}
+                  {t("downloadUpdate")}
+                </Button>
+              ) : null}
 
-          {activeTab === "feedback" && (
-            <section role="tabpanel" className="about-panel">
-              <p>{t("aboutFeedbackIntro")}</p>
-              <div className="contact-row">
-                <div>
-                  <strong>{t("qqGroup")}</strong>
-                  <span>
-                    {t("qqGroupName")} · {QQ_GROUP}
+              {state.status === "downloaded" ? (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  leadingIcon={<Rocket size={14} aria-hidden="true" />}
+                  onClick={() => void updater.install()}
+                >
+                  {t("installUpdate")}
+                </Button>
+              ) : null}
+
+              {state.status === "error" ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  leadingIcon={<ExternalLink size={14} aria-hidden="true" />}
+                  onClick={() => openExternal(RELEASES_URL)}
+                >
+                  {t("openReleases")}
+                </Button>
+              ) : null}
+            </div>
+
+            <p className="text-caption text-app-muted" aria-live="polite">
+              {status === "idle" && t("updateIdle")}
+              {status === "checking" && t("checkingForUpdates")}
+              {status === "available" && `${t("updateAvailable")}: v${state.version}`}
+              {status === "not-available" && t("updateNotAvailable")}
+              {status === "downloading" &&
+                `${t("downloadingUpdate")} ${state.percent ?? 0}%`}
+              {status === "downloaded" && `${t("updateDownloaded")} · v${state.version}`}
+              {status === "error" &&
+                `${t("updateError")}${state.message ? `: ${state.message}` : ""}`}
+              {status === "development" && t("updateDev")}
+              {status === "unavailable" && t("updateUnavailable")}
+            </p>
+
+            {state.status === "downloading" ? (
+              <div className="h-1.5 overflow-hidden rounded-full bg-app-surface-2">
+                <div
+                  className="h-full bg-app-accent transition-all duration-150"
+                  style={{ width: `${Math.min(100, state.percent ?? 0)}%` }}
+                />
+              </div>
+            ) : null}
+          </div>
+        </section>
+
+        <section>
+          <h3 className="mb-2 text-caption font-semibold text-app-subtle">
+            {t("aboutRepo")}
+          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              leadingIcon={<Code2 size={14} aria-hidden="true" />}
+              onClick={() => openExternal(REPO_URL)}
+            >
+              {t("aboutOpenRepo")}
+              <ExternalLink size={13} aria-hidden="true" />
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => openExternal(RELEASES_URL)}>
+              Releases
+            </Button>
+            <span className="text-caption text-app-subtle">{t("aboutLicense")}: MIT</span>
+          </div>
+        </section>
+
+        <section>
+          <h3 className="mb-2 text-caption font-semibold text-app-subtle">
+            {t("aboutChangelog")}
+          </h3>
+          <div className="space-y-3 rounded-control border border-app-border bg-app-surface px-3 py-3">
+            {changelog.map((entry) => (
+              <div key={entry.version}>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-body font-medium text-app-text">
+                    v{entry.version}
                   </span>
+                  <span className="text-caption text-app-subtle">{entry.date}</span>
                 </div>
-                <button type="button" className="secondary-button" onClick={copyQqGroup}>
-                  <Copy size={15} />
-                  {t("copy")}
-                </button>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-caption leading-relaxed text-app-muted">
+                  {entry.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
               </div>
-              <div className="contact-row">
-                <div>
-                  <strong>{t("wechatGroup")}</strong>
-                  <span>{t("contactToBeConfigured")}</span>
-                </div>
-                <div className="qr-placeholder" aria-label={t("qrToBeConfigured")}>
-                  {t("qrToBeConfigured")}
-                </div>
-              </div>
-              <div className="feedback-note">{t("aboutFeedbackNote")}</div>
-            </section>
-          )}
+            ))}
+          </div>
+        </section>
 
-          {activeTab === "support" && (
-            <section role="tabpanel" className="about-panel">
-              <p>{t("aboutSupportIntro")}</p>
-              <div className="support-qr-grid">
-                <div>
-                  <img
-                    className="support-qr-image"
-                    src={wechatPayImage}
-                    alt={t("wechatPay")}
-                  />
-                  <span>{t("wechatPay")}</span>
-                </div>
-                <div>
-                  <img className="support-qr-image" src={alipayImage} alt={t("alipay")} />
-                  <span>{t("alipay")}</span>
-                </div>
-              </div>
-              <p className="support-note">{t("aboutSupportNote")}</p>
-            </section>
-          )}
-        </div>
+        <section>
+          <h3 className="mb-2 text-caption font-semibold text-app-subtle">
+            {t("aboutTechStack")}
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {TECH_STACK.map((item) => (
+              <span
+                key={item}
+                className="rounded-xs bg-app-surface-2 px-2 py-1 text-caption text-app-muted"
+              >
+                {item}
+              </span>
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <h3 className="mb-1 text-caption font-semibold text-app-subtle">
+            {t("aboutUserGuide")}
+          </h3>
+          <p className="text-caption leading-relaxed text-app-muted">
+            {t("aboutUserGuideText")}
+          </p>
+        </section>
+
+        <section>
+          <h3 className="mb-1 text-caption font-semibold text-app-subtle">
+            {t("aboutDisclaimer")}
+          </h3>
+          <p className="text-caption leading-relaxed text-app-muted">
+            {t("aboutDisclaimerText")}
+          </p>
+        </section>
       </div>
-    </div>
+    </Dialog>
   );
 }

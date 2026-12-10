@@ -1,10 +1,12 @@
 import { memo } from "react";
+import type { ImageMetadata } from "@/hooks/useImageMetadata";
 import type { LocalImage } from "@/types";
 import { hasSameDisplayImage } from "@/utils/imageDisplay";
-import FileNameOverlay from "./FileNameOverlay";
+import ImageInfoOverlay from "./ImageInfoOverlay";
 
 type Props = {
   image: LocalImage;
+  metadata?: ImageMetadata;
   showFileName: boolean;
   rotation: number;
   transform: string;
@@ -13,6 +15,7 @@ type Props = {
 
 function SingleImageView({
   image,
+  metadata,
   showFileName,
   rotation,
   transform,
@@ -34,7 +37,11 @@ function SingleImageView({
         style={{ transform }}
       />
       {showFileName && (
-        <FileNameOverlay fileName={image.name} className="single-file-name" />
+        <ImageInfoOverlay
+          image={image}
+          metadata={metadata}
+          className="single-file-name"
+        />
       )}
     </div>
   );
@@ -43,6 +50,7 @@ function SingleImageView({
 export default memo(SingleImageView, (previous, next) => {
   return (
     hasSameDisplayImage(previous.image, next.image) &&
+    previous.metadata === next.metadata &&
     previous.showFileName === next.showFileName &&
     previous.rotation === next.rotation &&
     previous.transform === next.transform &&

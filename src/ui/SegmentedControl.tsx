@@ -4,6 +4,7 @@ import { cn } from "./cn";
 export type SegmentedOption<T extends string> = {
   value: T;
   label: string;
+  shortcut?: string;
   icon?: ReactNode;
 };
 
@@ -54,7 +55,7 @@ export function SegmentedControl<T extends string>({
       role="group"
       aria-label={label}
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-md border border-app-border bg-app-surface p-0.5",
+        "inline-flex items-center gap-0.5 rounded-segment border border-app-border bg-app-surface p-0.5",
         className,
       )}
     >
@@ -69,13 +70,15 @@ export function SegmentedControl<T extends string>({
             }}
             type="button"
             aria-pressed={active}
-            title={option.label}
+            title={
+              option.shortcut ? `${option.label} · ${option.shortcut}` : option.label
+            }
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-ui font-medium whitespace-nowrap transition-colors duration-150",
+              "inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-body font-medium whitespace-nowrap transition-colors duration-150",
               active
-                ? "bg-app-surface-active text-app-text"
+                ? "bg-app-surface-2 text-app-text ring-1 ring-app-border-strong ring-inset"
                 : "text-app-muted hover:bg-app-surface-hover hover:text-app-text",
             )}
           >

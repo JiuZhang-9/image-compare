@@ -4,7 +4,7 @@ import { cn } from "./cn";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
   leadingIcon?: ReactNode;
@@ -17,7 +17,7 @@ const variantClasses: Record<ButtonVariant, string> = {
     "border border-app-border bg-app-surface text-app-text hover:bg-app-surface-hover active:bg-app-surface-active",
   ghost:
     "text-app-muted hover:bg-app-surface-hover hover:text-app-text active:bg-app-surface-active",
-  danger: "bg-app-danger text-app-accent-contrast hover:brightness-110",
+  danger: "bg-app-danger text-app-danger-contrast hover:brightness-110",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -38,7 +38,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors duration-150 disabled:pointer-events-none disabled:opacity-45",
+        "inline-flex items-center justify-center rounded-control font-medium whitespace-nowrap transition-colors duration-150 disabled:pointer-events-none disabled:opacity-45",
         variantClasses[variant],
         sizeClasses[size],
         className,

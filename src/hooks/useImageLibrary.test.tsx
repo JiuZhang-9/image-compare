@@ -55,6 +55,22 @@ describe("useImageLibrary object URL lifecycle", () => {
     expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:first");
   });
 
+  it("keeps restored source paths on the imported images", () => {
+    createObjectURL.mockReturnValueOnce("blob:restored");
+    const { result } = renderHook(() => useImageLibrary(), {
+      wrapper: Wrapper,
+    });
+
+    act(() => {
+      result.current.addImageFiles(
+        [new File(["image"], "restored.png", { type: "image/png" })],
+        ["D:/Images/restored.png"],
+      );
+    });
+
+    expect(result.current.images[0].path).toBe("D:/Images/restored.png");
+  });
+
   it("isolates an image that cannot be decoded and reports the failure", () => {
     createObjectURL
       .mockReturnValueOnce("blob:broken")
@@ -164,6 +180,33 @@ describe("useImageLibrary object URL lifecycle", () => {
     expect(result.current.images).toHaveLength(0);
     expect(createObjectURL).toHaveBeenCalledTimes(100);
     expect(revokeObjectURL).toHaveBeenCalledTimes(100);
+  });
+
+  it("renames an image without touching its file metadata", () => {
+    createObjectURL.mockReturnValueOnce("blob:first");
+    const { result } = renderHook(() => useImageLibrary(), {
+      wrapper: Wrapper,
+    });
+    const file = new File(["image"], "first.png", {
+      type: "image/png",
+      lastModified: 1_700_000_000_000,
+    });
+
+    act(() => {
+      result.current.addImageFiles([file]);
+    });
+
+    const imageId = result.current.images[0].id;
+    expect(result.current.images[0].lastModified).toBe(1_700_000_000_000);
+    expect(result.current.images[0].mimeType).toBe("image/png");
+
+    act(() => {
+      result.current.renameImage(imageId, "renamed shot.png");
+    });
+
+    expect(result.current.images[0].name).toBe("renamed shot.png");
+    expect(result.current.images[0].size).toBe(file.size);
+    expect(result.current.images[0].lastModified).toBe(1_700_000_000_000);
   });
 
   it("restores import order and allows that restoration to be undone", () => {

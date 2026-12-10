@@ -1,7 +1,12 @@
-export { Button, type ButtonSize, type ButtonVariant } from "./Button";
+export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./Button";
 export { cn } from "./cn";
 export { Dialog } from "./Dialog";
+export { FilePicker } from "./FilePicker";
 export { IconButton } from "./IconButton";
+export { InspectorPairRow, InspectorRow, InspectorSection } from "./Inspector";
+export { Kbd } from "./Kbd";
 export { Panel } from "./Panel";
 export { SegmentedControl, type SegmentedOption } from "./SegmentedControl";
+export { SplitDivider } from "./SplitDivider";
 export { StatusItem } from "./StatusItem";
+export { Switch } from "./Switch";

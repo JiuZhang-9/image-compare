@@ -14,7 +14,7 @@ export default function FileNameToggle({ showFileNames, onToggle }: Props) {
     <button
       type="button"
       className="file-name-toggle"
-      title={actionLabel}
+      title={`${actionLabel} · Tab`}
       aria-label={actionLabel}
       aria-pressed={showFileNames}
       onClick={onToggle}
