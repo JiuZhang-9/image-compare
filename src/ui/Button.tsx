@@ -11,8 +11,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary:
-    "bg-app-accent text-app-accent-contrast hover:bg-app-accent-hover active:bg-app-accent-hover",
+  primary: "bg-app-text text-app-bg hover:opacity-90 active:opacity-80",
   secondary:
     "border border-app-border bg-app-surface text-app-text hover:bg-app-surface-hover active:bg-app-surface-active",
   ghost:
@@ -21,8 +20,8 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: "h-7 gap-1.5 px-2.5 text-ui",
-  md: "h-8 gap-2 px-3 text-body",
+  sm: "h-6 gap-1.5 px-2 text-ui",
+  md: "h-7 gap-1.5 px-2.5 text-ui-md",
 };
 
 export function Button({

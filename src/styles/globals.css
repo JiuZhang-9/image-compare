@@ -6,6 +6,7 @@
 /* 令牌到 Tailwind 工具的映射。新增颜色/尺寸只改这里和 tokens.css。 */
 @theme inline {
   --font-sans: var(--app-font-sans);
+  --font-mono: var(--app-font-mono);
 
   --color-app-bg: var(--app-bg);
   --color-app-surface: var(--app-surface);
@@ -21,6 +22,7 @@
   --color-app-accent: var(--app-accent);
   --color-app-accent-hover: var(--app-accent-hover);
   --color-app-accent-contrast: var(--app-accent-contrast);
+  --color-app-accent-line: var(--app-accent-line);
   --color-app-danger: var(--app-danger);
   --color-app-danger-contrast: var(--app-danger-contrast);
   --color-app-success: var(--app-success);
@@ -36,19 +38,20 @@
   --text-ui-xs: 0.625rem;
   --text-ui-sm: 0.6875rem;
   --text-ui: 0.75rem;
+  --text-ui-md: 0.8125rem;
   --text-caption: 0.75rem;
   --text-body: 0.875rem;
   --text-title: 1rem;
   --text-display: 1.25rem;
 
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius-control: 0.375rem;
-  --radius-segment: 0.4375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.625rem;
-  --radius-dialog: 0.625rem;
-  --radius-xl: 0.875rem;
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.125rem;
+  --radius-control: 0.125rem;
+  --radius-segment: 0.125rem;
+  --radius-md: 0.125rem;
+  --radius-lg: 0.1875rem;
+  --radius-dialog: 0.1875rem;
+  --radius-xl: 0.1875rem;
 
   --container-dialog: 23.75rem;
   --container-dialog-lg: 40rem;
@@ -106,7 +109,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--app-focus);
+    outline: 1px solid var(--app-focus);
     outline-offset: 2px;
   }
 }
@@ -161,7 +164,7 @@
 }
 
 [data-ui="next"] :focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 1px solid var(--app-focus);
   outline-offset: 2px;
 }
 
@@ -180,7 +183,7 @@
 
 /* 弹窗通过 portal 挂在 root 外，单独给它们补新的焦点样式。 */
 [role="dialog"] :focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 1px solid var(--app-focus);
   outline-offset: 2px;
 }
 

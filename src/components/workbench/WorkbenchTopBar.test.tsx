@@ -22,6 +22,8 @@ function renderTopBar(overrides: Partial<Parameters<typeof WorkbenchTopBar>[0]> 
     onToggleInspector: vi.fn(),
     onOpenSettings: vi.fn(),
     onAbout: vi.fn(),
+    onExport: vi.fn(),
+    exportDisabled: false,
     ...overrides,
   };
 
@@ -77,5 +79,17 @@ describe("WorkbenchTopBar", () => {
 
     expect(screen.getByText("0 张图片")).toBeTruthy();
     expect(screen.getByRole("button", { name: "清空图片" })).toBeDisabled();
+  });
+
+  it("fires export from the topbar export button and respects exportDisabled", async () => {
+    const user = userEvent.setup();
+    const props = renderTopBar();
+
+    await user.click(screen.getByRole("button", { name: "导出" }));
+    expect(props.onExport).toHaveBeenCalled();
+
+    cleanup();
+    renderTopBar({ exportDisabled: true });
+    expect(screen.getByRole("button", { name: "导出" })).toBeDisabled();
   });
 });

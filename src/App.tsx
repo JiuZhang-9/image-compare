@@ -78,6 +78,7 @@ function App() {
   const comparePivotRef = useRef({ x: 0.5, y: 0.5 });
   const compareStageSizeRef = useRef({ width: 0, height: 0 });
   const [showAbout, setShowAbout] = useState(false);
+  const [exportRequest, setExportRequest] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [restorePrompt, setRestorePrompt] = useState<{
@@ -960,6 +961,8 @@ function App() {
           setSettingsOpen(false);
           setShowAbout(true);
         }}
+        onExport={() => setExportRequest((request) => request + 1)}
+        exportDisabled={viewMode !== "compare" || !compareAImage || !compareBImage}
       />
 
       {importNotice ? (
@@ -1095,6 +1098,7 @@ function App() {
                     onImageLoadError={handleImageLoadError}
                     onToggleFileNames={toggleFileNames}
                     onSwapImages={swapCompareImages}
+                    exportRequestSignal={exportRequest}
                   />
                 )}
                 {viewMode === "grid" && (

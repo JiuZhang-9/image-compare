@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import "@/styles/globals.css";
 import "@/styles/workbench.css";
+import "@/styles/hairline.css";
 import App from "./App";
 import AppErrorBoundary from "@/components/AppErrorBoundary";
 import { I18nProvider } from "./i18n";

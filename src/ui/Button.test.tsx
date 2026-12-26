@@ -45,8 +45,9 @@ describe("Button", () => {
     );
 
     expect(screen.getByRole("button", { name: "确认" })).toHaveClass(
-      "bg-app-accent",
-      "h-7",
+      "bg-app-text",
+      "text-app-bg",
+      "h-6",
       "text-ui",
     );
   });

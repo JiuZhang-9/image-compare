@@ -77,35 +77,37 @@ export default function ViewerToolbar({
           viewMode === "single" ? "zoom-controls" : "zoom-controls grid-hidden-controls"
         }
       >
-        <button
-          type="button"
-          onClick={onZoomOut}
-          title={`${t("zoomOut")} · - / Ctrl+Q`}
-          aria-label={t("zoomOut")}
-        >
-          <ZoomOut size={18} />
-        </button>
+        <div className="zoom-cluster">
+          <button
+            type="button"
+            onClick={onZoomOut}
+            title={`${t("zoomOut")} · - / Ctrl+Q`}
+            aria-label={t("zoomOut")}
+          >
+            <ZoomOut size={15} />
+          </button>
 
-        <button
-          type="button"
-          className="zoom-value"
-          onClick={onReset}
-          title={`${t("resetView")} · 0 (${zoom}% · ${rotation}°)`}
-          aria-label={`${t("resetView")}: ${t("zoomLabel")} ${zoom}%, ${t("rotationAngle")} ${rotation}°`}
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {zoom}% · {rotation}°
-        </button>
+          <button
+            type="button"
+            className="zoom-value"
+            onClick={onReset}
+            title={`${t("resetView")} · 0 (${zoom}% · ${rotation}°)`}
+            aria-label={`${t("resetView")}: ${t("zoomLabel")} ${zoom}%, ${t("rotationAngle")} ${rotation}°`}
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {zoom}% · {rotation}°
+          </button>
 
-        <button
-          type="button"
-          onClick={onZoomIn}
-          title={`${t("zoomIn")} · + / Ctrl+E`}
-          aria-label={t("zoomIn")}
-        >
-          <ZoomIn size={18} />
-        </button>
+          <button
+            type="button"
+            onClick={onZoomIn}
+            title={`${t("zoomIn")} · + / Ctrl+E`}
+            aria-label={t("zoomIn")}
+          >
+            <ZoomIn size={15} />
+          </button>
+        </div>
 
         {viewMode === "single" && (
           <FileNameToggle showFileNames={showFileNames} onToggle={onToggleFileNames} />

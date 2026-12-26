@@ -424,7 +424,7 @@ export function SplitDivider({
         }}
       >
         <span
-          className="absolute left-0 w-px -translate-x-1/2 bg-app-border-strong"
+          className="split-divider-line absolute left-0 -translate-x-1/2"
           style={{ top: -lineLength / 2, height: lineLength }}
           aria-hidden="true"
         />
@@ -451,7 +451,7 @@ export function SplitDivider({
           tabIndex={0}
           onPointerDown={handlePositionPointerDown}
           onKeyDown={handlePositionKeyDown}
-          className="pointer-events-auto absolute top-0 left-0 grid size-8 -translate-x-1/2 -translate-y-1/2 touch-none place-items-center rounded-full border border-app-overlay-text/35 bg-app-overlay text-app-overlay-text shadow-sm"
+          className="split-divider-handle pointer-events-auto absolute top-0 left-0 grid size-7 -translate-x-1/2 -translate-y-1/2 touch-none place-items-center"
           style={{ cursor: onPivotChange ? "move" : dragCursor }}
         >
           <svg
@@ -485,7 +485,7 @@ export function SplitDivider({
             title={rotateLabel}
             onPointerDown={(event) => handleRotatePointerDown(event, end)}
             onKeyDown={handleRotateKeyDown}
-            className="pointer-events-auto absolute left-0 grid size-6 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-full border border-app-overlay-text/30 bg-app-overlay text-app-overlay-text shadow-sm active:cursor-grabbing"
+            className="split-divider-arc pointer-events-auto absolute left-0 grid size-6 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none place-items-center active:cursor-grabbing"
             style={{ top: end === "top" ? -radius : radius }}
           >
             <span style={{ transform: `rotate(${-angle}deg)` }}>

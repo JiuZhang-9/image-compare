@@ -1,5 +1,6 @@
 import {
   Columns2,
+  Download,
   Grid2X2,
   Image as ImageIcon,
   Info,
@@ -11,9 +12,8 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import logoImage from "@/assets/logo.png";
 import type { Theme, ViewMode } from "@/types";
-import { Button, FilePicker, IconButton, SegmentedControl } from "@/ui";
+import { Button, FilePicker, IconButton, cn } from "@/ui";
 import { useI18n } from "@/useI18n";
 
 type WorkbenchTopBarProps = {
@@ -31,7 +31,26 @@ type WorkbenchTopBarProps = {
   onToggleInspector: () => void;
   onOpenSettings: () => void;
   onAbout: () => void;
+  onExport?: () => void;
+  exportDisabled?: boolean;
 };
+
+function BrandMark() {
+  return (
+    <svg
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      aria-hidden="true"
+      className="size-5 shrink-0 text-app-accent"
+    >
+      <rect x="1.5" y="1.5" width="9" height="15" />
+      <path d="M7.5 1.5h9v15h-9" />
+      <path d="M9 1.5v15" />
+    </svg>
+  );
+}
 
 export function WorkbenchTopBar({
   theme,
@@ -48,6 +67,8 @@ export function WorkbenchTopBar({
   onToggleInspector,
   onOpenSettings,
   onAbout,
+  onExport,
+  exportDisabled = false,
 }: WorkbenchTopBarProps) {
   const { t, language, toggleLanguage } = useI18n();
 
@@ -73,11 +94,11 @@ export function WorkbenchTopBar({
   ];
 
   return (
-    <header className="wb-topbar flex shrink-0 items-center gap-4 border-b border-app-border bg-app-surface px-4">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <img src={logoImage} alt="" className="size-7 shrink-0 rounded-sm" />
+    <header className="wb-topbar flex shrink-0 items-center gap-3 border-b border-app-border bg-app-surface px-3">
+      <div className="flex min-w-0 items-center gap-2">
+        <BrandMark />
         <div className="flex min-w-0 items-baseline gap-2">
-          <h1 className="truncate text-title font-semibold text-app-text">
+          <h1 className="truncate text-ui-md font-semibold text-app-text">
             {t("appTitle")}
           </h1>
           <span className="shrink-0 text-caption text-app-muted">
@@ -87,25 +108,54 @@ export function WorkbenchTopBar({
       </div>
 
       <div className="flex min-w-0 flex-1 justify-center">
-        <SegmentedControl
-          label={t("viewMode")}
-          options={modeOptions}
-          value={viewMode}
-          onChange={onViewModeChange}
-        />
+        <div
+          role="group"
+          aria-label={t("viewMode")}
+          className="flex h-full items-stretch"
+        >
+          {modeOptions.map((option) => {
+            const active = option.value === viewMode;
+
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                title={`${option.label} · ${option.shortcut}`}
+                onClick={() => onViewModeChange(option.value)}
+                className={cn(
+                  "relative inline-flex items-center gap-1.5 px-3 text-ui-md transition-colors duration-150",
+                  active
+                    ? "font-medium text-app-text"
+                    : "text-app-muted hover:text-app-text",
+                )}
+              >
+                {option.icon}
+                <span>{option.label}</span>
+                {active ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-2 bottom-0 h-0.5 bg-app-accent"
+                  />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-0.5">
         <FilePicker
           label={t("importImages")}
           onFiles={onFiles}
           variant="primary"
           size="md"
-          leadingIcon={<Upload size={14} aria-hidden="true" />}
+          leadingIcon={<Upload size={13} aria-hidden="true" />}
         >
           {t("importImages")}
         </FilePicker>
         <IconButton
+          className="size-7"
           label={t("toggleLibrary")}
           shortcut="Ctrl+B"
           active={libraryOpen}
@@ -114,6 +164,7 @@ export function WorkbenchTopBar({
           <PanelLeft size={16} aria-hidden="true" />
         </IconButton>
         <IconButton
+          className="size-7"
           label={t("toggleInspector")}
           shortcut="Ctrl+Shift+B"
           active={inspectorOpen}
@@ -121,10 +172,16 @@ export function WorkbenchTopBar({
         >
           <PanelRight size={16} aria-hidden="true" />
         </IconButton>
-        <IconButton label={t("clearImages")} onClick={onClear} disabled={!hasImages}>
+        <IconButton
+          className="size-7"
+          label={t("clearImages")}
+          onClick={onClear}
+          disabled={!hasImages}
+        >
           <Trash2 size={16} aria-hidden="true" />
         </IconButton>
         <IconButton
+          className="size-7"
           label={theme === "dark" ? t("switchToLight") : t("switchToDark")}
           onClick={onToggleTheme}
         >
@@ -136,19 +193,37 @@ export function WorkbenchTopBar({
         </IconButton>
         <Button
           variant="ghost"
-          size="md"
+          size="sm"
+          className="px-1.5 text-caption font-semibold tracking-wide"
           title={t("language")}
           aria-label={t("language")}
           onClick={toggleLanguage}
         >
           {language === "zh" ? "EN" : "中"}
         </Button>
-        <IconButton label={t("settings")} shortcut="Ctrl+," onClick={onOpenSettings}>
+        <IconButton
+          className="size-7"
+          label={t("settings")}
+          shortcut="Ctrl+,"
+          onClick={onOpenSettings}
+        >
           <Settings size={16} aria-hidden="true" />
         </IconButton>
-        <IconButton label={t("aboutTitle")} onClick={onAbout}>
+        <IconButton className="size-7" label={t("aboutTitle")} onClick={onAbout}>
           <Info size={16} aria-hidden="true" />
         </IconButton>
+        <span className="mx-1 h-4 w-px bg-app-border" aria-hidden="true" />
+        <Button
+          variant="ghost"
+          size="sm"
+          leadingIcon={<Download size={13} aria-hidden="true" />}
+          title={`${t("exportImage")} · Ctrl+E`}
+          aria-label={t("exportShort")}
+          onClick={onExport}
+          disabled={exportDisabled || !hasImages}
+        >
+          {t("exportShort")}
+        </Button>
       </div>
     </header>
   );

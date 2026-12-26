@@ -136,6 +136,7 @@ type Props = {
   onSwapImages: () => void;
   imagesMetadata: Record<string, ImageMetadata>;
   onImageLoadError?: (imageId: string) => void;
+  exportRequestSignal?: number;
 };
 
 function ABCompareView({
@@ -158,6 +159,7 @@ function ABCompareView({
   onSwapImages,
   imagesMetadata,
   onImageLoadError,
+  exportRequestSignal,
 }: Props) {
   const { t } = useI18n();
 
@@ -187,6 +189,7 @@ function ABCompareView({
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const handledExportRequestRef = useRef(exportRequestSignal ?? 0);
   const [quickGifConfirmOpen, setQuickGifConfirmOpen] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
@@ -201,6 +204,24 @@ function ABCompareView({
   useEffect(() => {
     setExportSettings((current) => ({ ...current, layout: compareMode }));
   }, [compareMode]);
+
+  useEffect(() => {
+    const signal = exportRequestSignal ?? 0;
+
+    if (signal === handledExportRequestRef.current) {
+      return;
+    }
+
+    handledExportRequestRef.current = signal;
+
+    if (!imageA || !imageB || exportBusy || exportOpen) {
+      return;
+    }
+
+    setSavedExportPath("");
+    setExportStatus("");
+    setExportOpen(true);
+  }, [exportBusy, exportOpen, exportRequestSignal, imageA, imageB]);
 
   useEffect(() => {
     if (!contextMenu) {
@@ -1172,33 +1193,35 @@ function ABCompareView({
       {toolbarActionsTarget &&
         createPortal(
           <div className="ab-toolbar-portal ab-transform-controls">
-            <button
-              type="button"
-              title={`${t("zoomOutCurrent")} · -`}
-              aria-label={t("zoomOutCurrent")}
-              onClick={() => changeCurrentZoom(-10)}
-            >
-              <Minus size={15} />
-            </button>
-            <button
-              type="button"
-              className="ab-zoom-value"
-              title={`${t("resetCurrentTitle")} · 0 (${operationZoom}% · ${operationRotation}°)`}
-              aria-label={`${t("currentZoom")}: ${operationZoom}%, ${t("rotationAngle")}: ${operationRotation}°`}
-              aria-live="polite"
-              aria-atomic="true"
-              onClick={resetCurrentTransform}
-            >
-              {operationZoom}% · {operationRotation}°
-            </button>
-            <button
-              type="button"
-              title={`${t("zoomInCurrent")} · +`}
-              aria-label={t("zoomInCurrent")}
-              onClick={() => changeCurrentZoom(10)}
-            >
-              <Plus size={15} />
-            </button>
+            <div className="ab-zoom-cluster">
+              <button
+                type="button"
+                title={`${t("zoomOutCurrent")} · -`}
+                aria-label={t("zoomOutCurrent")}
+                onClick={() => changeCurrentZoom(-10)}
+              >
+                <Minus size={15} />
+              </button>
+              <button
+                type="button"
+                className="ab-zoom-value"
+                title={`${t("resetCurrentTitle")} · 0 (${operationZoom}% · ${operationRotation}°)`}
+                aria-label={`${t("currentZoom")}: ${operationZoom}%, ${t("rotationAngle")}: ${operationRotation}°`}
+                aria-live="polite"
+                aria-atomic="true"
+                onClick={resetCurrentTransform}
+              >
+                {operationZoom}% · {operationRotation}°
+              </button>
+              <button
+                type="button"
+                title={`${t("zoomInCurrent")} · +`}
+                aria-label={t("zoomInCurrent")}
+                onClick={() => changeCurrentZoom(10)}
+              >
+                <Plus size={15} />
+              </button>
+            </div>
             <FileNameToggle showFileNames={showFileNames} onToggle={onToggleFileNames} />
             <button
               type="button"
@@ -1692,6 +1715,7 @@ export default memo(ABCompareView, (previous, next) => {
     previous.showFileNames === next.showFileNames &&
     previous.onToggleFileNames === next.onToggleFileNames &&
     previous.onSwapImages === next.onSwapImages &&
-    previous.onImageLoadError === next.onImageLoadError
+    previous.onImageLoadError === next.onImageLoadError &&
+    previous.exportRequestSignal === next.exportRequestSignal
   );
 });

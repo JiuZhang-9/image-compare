@@ -1,0 +1,756 @@
+/* 发丝仪器（Hairline Instrument）落地样式。
+   叠在 workbench.css 之后，用于把旧「对比工作台」皮肤换成 redesign-02 的方向 A：
+   石墨底 + 酸性青柠信号色、1px 发丝线、2px 小圆角、紧凑两行 chrome。 */
+
+/* ---------- 全局 ---------- */
+
+[data-ui="next"] svg.lucide {
+  stroke-width: 1.5;
+}
+
+[data-ui="next"] .wb-topbar {
+  gap: 12px;
+  padding: 0 12px;
+}
+
+[data-ui="next"] .wb-topbar h1 {
+  letter-spacing: 0.01em;
+}
+
+/* ---------- 画布上方工具栏 ---------- */
+
+[data-ui="next"] .viewer-toolbar {
+  height: var(--layout-toolbar);
+  min-height: var(--layout-toolbar);
+  gap: 10px;
+  padding: 0 10px 0 12px;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
+  container-type: inline-size;
+}
+
+[data-ui="next"] .viewer-toolbar:has(.ab-toolbar-portal-center) {
+  height: var(--layout-toolbar);
+  min-height: var(--layout-toolbar);
+  padding: 0 10px 0 12px;
+  gap: 10px;
+  grid-template-rows: var(--layout-toolbar);
+}
+
+[data-ui="next"] .viewer-toolbar .current-mode {
+  gap: 6px;
+  color: var(--app-text-muted);
+  font-size: 12.5px;
+}
+
+[data-ui="next"] .viewer-toolbar .current-mode svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 单图模式：缩放组 + 其余文字按钮排成一行 */
+[data-ui="next"] .viewer-toolbar .zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* 缩放群组（单图 / A/B / 多图共用） */
+[data-ui="next"] .zoom-cluster,
+[data-ui="next"] .ab-zoom-cluster {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 26px;
+  margin-right: 4px;
+  padding: 0 2px;
+  border: 1px solid var(--app-border);
+  border-radius: 2px;
+  background: transparent;
+}
+
+[data-ui="next"] .zoom-cluster button,
+[data-ui="next"] .ab-zoom-cluster button {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  min-width: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 1px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--app-text-muted);
+  font-size: 14px;
+  line-height: 1;
+}
+
+[data-ui="next"] .zoom-cluster button:hover,
+[data-ui="next"] .ab-zoom-cluster button:hover {
+  background: var(--app-surface-2);
+  color: var(--app-text);
+}
+
+[data-ui="next"] .zoom-cluster .zoom-value,
+[data-ui="next"] .ab-zoom-cluster .ab-zoom-value,
+[data-ui="next"] .ab-zoom-cluster .multi-zoom-value {
+  min-width: 70px;
+  padding: 0 5px;
+  color: var(--app-text);
+  background: transparent;
+  border: 0;
+  font-family: var(--app-font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 变换 / 信息 / 重置按钮：无边框，hover 只加表面色 */
+[data-ui="next"] .viewer-toolbar .transform-action-button,
+[data-ui="next"] .viewer-toolbar .transform-rotate-button,
+[data-ui="next"] .viewer-toolbar .file-name-toggle,
+[data-ui="next"] .ab-transform-controls .transform-action-button,
+[data-ui="next"] .ab-transform-controls .transform-rotate-button,
+[data-ui="next"] .ab-transform-controls .file-name-toggle,
+[data-ui="next"] .multi-compare-toolbar-actions .transform-action-button,
+[data-ui="next"] .multi-compare-toolbar-actions .transform-rotate-button,
+[data-ui="next"] .multi-compare-toolbar-actions .file-name-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  min-width: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--app-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+[data-ui="next"] .viewer-toolbar .transform-action-button:hover,
+[data-ui="next"] .viewer-toolbar .transform-rotate-button:hover,
+[data-ui="next"] .viewer-toolbar .file-name-toggle:hover,
+[data-ui="next"] .ab-transform-controls .transform-action-button:hover,
+[data-ui="next"] .ab-transform-controls .transform-rotate-button:hover,
+[data-ui="next"] .ab-transform-controls .file-name-toggle:hover,
+[data-ui="next"] .multi-compare-toolbar-actions .transform-action-button:hover,
+[data-ui="next"] .multi-compare-toolbar-actions .transform-rotate-button:hover,
+[data-ui="next"] .multi-compare-toolbar-actions .file-name-toggle:hover {
+  background: var(--app-surface-2);
+  color: var(--app-text);
+}
+
+[data-ui="next"] .viewer-toolbar .transform-action-button.is-active,
+[data-ui="next"] .ab-transform-controls .transform-action-button.is-active,
+[data-ui="next"] .multi-compare-toolbar-actions .transform-action-button.is-active {
+  background: var(--app-surface-2);
+  color: var(--app-accent-line);
+}
+
+[data-ui="next"] .ab-transform-controls .file-name-toggle[aria-pressed="true"],
+[data-ui="next"] .viewer-toolbar .file-name-toggle[aria-pressed="true"],
+[data-ui="next"] .multi-compare-toolbar-actions .file-name-toggle[aria-pressed="true"] {
+  background: var(--app-surface-2);
+  color: var(--app-text);
+}
+
+[data-ui="next"] .ab-transform-controls,
+[data-ui="next"] .multi-compare-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+}
+
+[data-ui="next"] .ab-transform-controls svg,
+[data-ui="next"] .multi-compare-toolbar-actions svg,
+[data-ui="next"] .viewer-toolbar .transform-action-button svg,
+[data-ui="next"] .viewer-toolbar .file-name-toggle svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* A/B 对比方式与操作对象分段：1px 描边容器 + 2px 圆角 */
+[data-ui="next"] .ab-toolbar-portal-center {
+  gap: 8px;
+}
+
+[data-ui="next"] .ab-toolbar-portal-center .ab-display-modes,
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes {
+  gap: 0;
+  padding: 1px;
+  background: transparent;
+  border: 1px solid var(--app-border);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+[data-ui="next"] .ab-toolbar-portal-center .ab-display-modes button,
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button {
+  height: 24px;
+  min-height: 24px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 1px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--app-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+[data-ui="next"] .ab-toolbar-portal-center .ab-display-modes button:hover:not(.active),
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button:hover:not(.active) {
+  background: var(--app-surface-2);
+  color: var(--app-text);
+}
+
+[data-ui="next"] .ab-toolbar-portal-center .ab-display-modes button.active,
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button.active,
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button.active.sync,
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button.active.image-a,
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button.active.image-b {
+  background: var(--app-surface-2);
+  color: var(--app-text);
+  box-shadow: inset 0 0 0 1px var(--app-border-strong);
+}
+
+[data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes > span {
+  color: var(--app-text-muted);
+  font-size: 12px;
+}
+
+[data-ui="next"] .ab-toolbar-portal-center .ab-toolbar-separator {
+  width: 1px;
+  height: 16px;
+  background: var(--app-border);
+}
+
+/* 窄宽度：文字标签收成图标，title 仍保留完整说明 */
+@container (max-width: 1010px) {
+  [data-ui="next"] .viewer-toolbar .transform-action-button span,
+  [data-ui="next"] .viewer-toolbar .file-name-toggle span,
+  [data-ui="next"] .ab-transform-controls .transform-action-button span,
+  [data-ui="next"] .ab-transform-controls .file-name-toggle span,
+  [data-ui="next"] .multi-compare-toolbar-actions .transform-action-button span,
+  [data-ui="next"] .multi-compare-toolbar-actions .file-name-toggle span {
+    display: none;
+  }
+
+  [data-ui="next"] .viewer-toolbar .transform-action-button,
+  [data-ui="next"] .viewer-toolbar .file-name-toggle,
+  [data-ui="next"] .ab-transform-controls .transform-action-button,
+  [data-ui="next"] .ab-transform-controls .file-name-toggle,
+  [data-ui="next"] .multi-compare-toolbar-actions .transform-action-button,
+  [data-ui="next"] .multi-compare-toolbar-actions .file-name-toggle {
+    width: 26px;
+    padding: 0;
+  }
+
+  [data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes > span {
+    display: none;
+  }
+}
+
+/* ---------- 画布与分隔线 ---------- */
+
+[data-ui="next"] .canvas {
+  background: var(--app-canvas);
+}
+
+[data-ui="next"] .split-divider-line {
+  width: 2px;
+  background: var(--app-accent-line);
+}
+
+[data-ui="next"] .split-divider-handle {
+  border: 1px solid var(--app-accent-line);
+  border-radius: 2px;
+  background: var(--app-canvas);
+  color: var(--app-accent-line);
+  box-shadow: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    scale 120ms ease;
+}
+
+[data-ui="next"] .split-divider-handle:hover,
+[data-ui="next"] .split-divider-handle:focus-visible {
+  background: var(--app-accent);
+  color: var(--app-accent-contrast);
+}
+
+[data-ui="next"] .split-divider-handle:active {
+  scale: 0.94;
+}
+
+[data-ui="next"] .split-divider-arc {
+  border: 1px solid var(--app-accent-line);
+  border-radius: 999px;
+  background: var(--app-canvas);
+  color: var(--app-accent-line);
+  box-shadow: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+[data-ui="next"] .split-divider-arc:hover,
+[data-ui="next"] .split-divider-arc:focus-visible {
+  background: var(--app-accent);
+  color: var(--app-accent-contrast);
+}
+
+/* A/B 角标与图片信息卡 */
+[data-ui="next"] .compare-label,
+[data-ui="next"] .overlay-label {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: none;
+}
+
+[data-ui="next"] .image-info-overlay,
+[data-ui="next"] .viewer-file-name {
+  bottom: 12px;
+  left: 12px;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  max-width: calc(100% - 24px);
+  padding: 5px 8px 6px;
+  gap: 2px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--app-overlay);
+  color: var(--app-overlay-text);
+  font-family: var(--app-font-mono);
+  box-shadow: none;
+}
+
+[data-ui="next"] .ab-overlay-name {
+  max-width: calc(50% - 4rem);
+}
+
+[data-ui="next"] .ab-overlay-name.is-a {
+  right: auto;
+  left: 12px;
+}
+
+[data-ui="next"] .ab-overlay-name.is-b {
+  right: 12px;
+  left: auto;
+}
+
+[data-ui="next"] .image-info-title {
+  gap: 0;
+  font-size: 11.5px;
+  line-height: 15px;
+}
+
+[data-ui="next"] .image-info-title .file-name-prefix {
+  font-weight: 600;
+}
+
+[data-ui="next"] .image-info-format {
+  margin-left: 5px;
+  padding: 0 4px;
+  border: 1px solid color-mix(in srgb, var(--app-overlay-text) 26%, transparent);
+  border-radius: 2px;
+  font-size: 9.5px;
+  line-height: 13px;
+  letter-spacing: 0.02em;
+}
+
+[data-ui="next"] .image-info-meta {
+  gap: 1px 7px;
+  color: color-mix(in srgb, var(--app-overlay-text) 78%, transparent);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+[data-ui="next"] .image-info-overlay.is-compact {
+  padding: 4px 7px 5px;
+  gap: 1px;
+}
+
+[data-ui="next"] .image-info-overlay.is-compact .image-info-title {
+  font-size: 10.5px;
+  line-height: 13px;
+}
+
+[data-ui="next"] .image-info-overlay.is-compact .image-info-meta {
+  font-size: 10px;
+  line-height: 12px;
+  gap: 0 6px;
+}
+
+[data-ui="next"] .image-info-overlay.is-compact .image-info-format {
+  margin-left: 4px;
+  padding: 0 3px;
+  font-size: 8.5px;
+  line-height: 11px;
+}
+
+/* 单图 / 网格选中态 */
+[data-ui="next"] .grid-view.multi-compare-view .multi-compare-card {
+  border-color: var(--app-border);
+  border-radius: 2px;
+  background: var(--app-canvas);
+}
+
+[data-ui="next"] .grid-view.multi-compare-view .multi-compare-card.is-selected {
+  border-color: var(--app-accent-line);
+  box-shadow: inset 0 0 0 1px var(--app-accent-line);
+}
+
+/* ---------- 底部胶片条 ---------- */
+
+[data-ui="next"] .wb-filmstrip {
+  height: var(--layout-filmstrip);
+}
+
+[data-ui="next"] .wb-filmstrip > div:first-child {
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+}
+
+[data-ui="next"] .wb-filmstrip .wb-filmstrip-item > button {
+  width: 98px;
+  gap: 5px;
+}
+
+[data-ui="next"] .wb-filmstrip .wb-filmstrip-item > button > span:first-child {
+  width: 98px;
+  height: 54px;
+  border-radius: 2px;
+}
+
+[data-ui="next"] .wb-filmstrip .wb-filmstrip-item > button > span:first-child img {
+  border-radius: 2px;
+}
+
+[data-ui="next"] .wb-filmstrip .wb-filmstrip-item > button > span:last-child {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+[data-ui="next"]
+  .wb-filmstrip
+  .wb-filmstrip-item
+  > button[aria-pressed="true"]
+  > span:first-child {
+  outline: 1px solid var(--app-accent-line);
+  outline-offset: 2px;
+}
+
+[data-ui="next"] .wb-filmstrip-item.is-drop-before::before,
+[data-ui="next"] .wb-filmstrip-item.is-drop-after::after {
+  background: var(--app-accent-line);
+}
+
+[data-ui="next"] .wb-filmstrip .filmstrip-grip {
+  border-radius: 2px;
+}
+
+/* ---------- 右侧检查器 ---------- */
+
+[data-ui="next"] .wb-inspector-content {
+  width: var(--layout-inspector);
+}
+
+[data-ui="next"] .wb-inspector-content > div:first-child {
+  height: 38px;
+  padding: 0 6px 0 14px;
+  gap: 6px;
+}
+
+[data-ui="next"] .wb-inspector-content > div:first-child h2 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+[data-ui="next"] .wb-inspector .border-b.border-app-border.px-4 {
+  padding-right: 14px;
+  padding-left: 14px;
+}
+
+[data-ui="next"] .wb-inspector h3 {
+  margin-bottom: 6px;
+  color: var(--app-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+[data-ui="next"] .wb-inspector .h-8 {
+  height: 28px;
+}
+
+/* ---------- 状态栏 ---------- */
+
+[data-ui="next"] .wb-status {
+  height: var(--layout-statusbar);
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+[data-ui="next"] .wb-status .text-caption {
+  font-size: 12px;
+}
+
+/* ---------- 左侧图库面板 ---------- */
+
+.wb-library-content {
+  width: 18.75rem;
+}
+
+[data-ui="next"] .wb-library-content .h-12 {
+  height: 38px;
+  padding: 0 6px 0 14px;
+}
+
+[data-ui="next"] .wb-library-content .h-12 h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- 对话框 ---------- */
+
+[data-ui="next"] [role="dialog"] {
+  border-radius: 3px;
+}
+
+[data-ui="next"] [role="dialog"] h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 导出结果浮窗进度条沿用青柠信号色 */
+.export-result-progress {
+  height: 1px;
+  border-radius: 0;
+  background: var(--app-surface-2);
+}
+
+.export-result-progress-fill {
+  background: var(--app-accent-line);
+}
+
+/* 菜单 / 弹层圆角与发丝描边 */
+[data-ui="next"] .rounded-control,
+[data-ui="next"] [role="menu"] {
+  border-radius: 2px;
+}
+
+/* ---------- 顶栏按钮不继承旧版发光/投影 ---------- */
+
+[data-ui="next"] .wb-topbar button {
+  box-shadow: none;
+}
+
+/* ---------- 左侧图库：发丝列表（取消大卡片与青柠填充选中） ---------- */
+
+[data-ui="next"] .sidebar {
+  background: var(--app-surface);
+  border-right-color: var(--app-border);
+}
+
+[data-ui="next"] .sidebar-header {
+  border-bottom-color: var(--app-border);
+}
+
+[data-ui="next"] .sidebar-header h2 {
+  color: var(--app-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+[data-ui="next"] .sidebar-order-actions {
+  gap: 2px;
+}
+
+[data-ui="next"] .undo-reorder-button,
+[data-ui="next"] .restore-import-order-button {
+  height: 24px;
+  min-width: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--app-border);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--app-text-muted);
+  font-size: 11px;
+}
+
+[data-ui="next"] .undo-reorder-button:hover:not(:disabled),
+[data-ui="next"] .restore-import-order-button:hover:not(:disabled) {
+  border-color: var(--app-border-strong);
+  background: var(--app-surface-2);
+  color: var(--app-text);
+}
+
+[data-ui="next"] .sidebar-filter {
+  height: 28px;
+  margin: 8px 10px 4px;
+  padding: 0 6px 0 8px;
+  flex: 0 0 28px;
+  border: 1px solid var(--app-border);
+  border-radius: 2px;
+  background: var(--app-bg);
+  color: var(--app-text-muted);
+}
+
+[data-ui="next"] .sidebar-filter:focus-within {
+  border-color: var(--app-border-strong);
+  box-shadow: none;
+  color: var(--app-text);
+}
+
+[data-ui="next"] .sidebar-filter input {
+  font-size: 12px;
+}
+
+[data-ui="next"] .sidebar-filter-count {
+  font-family: var(--app-font-mono);
+  font-size: 10.5px;
+}
+
+[data-ui="next"] .sidebar-filter-action {
+  height: 20px;
+  border-radius: 2px;
+  font-size: 11px;
+}
+
+[data-ui="next"] .image-list {
+  padding: 4px 8px 8px;
+}
+
+[data-ui="next"] .image-item {
+  height: 62px;
+  margin-bottom: 2px;
+  padding: 4px 6px;
+  gap: 8px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-ui="next"] .image-item:hover {
+  background: var(--app-surface-2);
+  border-color: transparent;
+}
+
+[data-ui="next"] .image-item.selected {
+  background: var(--app-surface-2);
+  border-color: transparent;
+  box-shadow: inset 2px 0 0 var(--app-accent-line);
+}
+
+[data-ui="next"] .image-item img {
+  width: 54px;
+  height: 34px;
+  border-radius: 2px;
+  background: var(--app-bg);
+}
+
+[data-ui="next"] .image-item-info strong {
+  color: var(--app-text);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+[data-ui="next"] .image-item.selected .image-item-info strong {
+  color: var(--app-text);
+}
+
+[data-ui="next"] .image-item-info span {
+  margin-top: 3px;
+  color: var(--app-text-subtle);
+  font-size: 11px;
+}
+
+[data-ui="next"] .image-reorder-handle {
+  color: var(--app-text-subtle);
+  opacity: 0.55;
+}
+
+[data-ui="next"] .role-button {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--app-border-strong);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--app-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+[data-ui="next"] .role-button:hover:not(:disabled) {
+  border-color: var(--app-border-strong);
+  background: var(--app-surface-hover);
+  color: var(--app-text);
+  box-shadow: none;
+}
+
+[data-ui="next"] .role-button.role-a.active:not(:disabled) {
+  border-color: var(--app-accent);
+  background: var(--app-accent);
+  color: var(--app-accent-contrast);
+  box-shadow: none;
+}
+
+[data-ui="next"] .role-button.role-b.active:not(:disabled) {
+  border-color: var(--app-text);
+  background: var(--app-text);
+  color: var(--app-bg);
+  box-shadow: none;
+}
+
+[data-ui="next"] .delete-image-button {
+  width: 24px;
+  height: 24px;
+  border-radius: 2px;
+  background: var(--app-surface-2);
+  color: var(--app-text-muted);
+}
+
+[data-ui="next"] .delete-image-button:hover {
+  background: var(--app-danger);
+  color: var(--app-danger-contrast);
+}
+
+/* 左右对比的中间分隔线使用同一根青柠激光线 */
+[data-ui="next"] .ab-side-view > .compare-divider {
+  width: 2px;
+  background: var(--app-accent-line);
+  box-shadow: none;
+}

@@ -52,7 +52,7 @@ test("reorders the filmstrip by dragging", async ({ page }) => {
   const items = page.locator('[data-testid^="filmstrip-"]');
   await expect(items.nth(0)).toContainText("red.png");
   await items.nth(0).dragTo(items.nth(2), {
-    targetPosition: { x: 100, y: 20 },
+    targetPosition: { x: 80, y: 20 },
   });
   await expect(items.nth(0)).toContainText("blue.png");
   await expect(items.nth(2)).toContainText("red.png");
@@ -73,4 +73,21 @@ test("exports with a custom comparison file name", async ({ page }) => {
   const download = await downloadPromise;
 
   expect(download.suggestedFilename()).toBe("自定义 对比 结果.png");
+});
+
+test("opens the export dialog from the topbar export button", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles([fixture("red.png"), fixture("blue.png")]);
+
+  const exportButton = page.getByRole("button", { name: "导出", exact: true });
+  await expect(exportButton).toBeEnabled();
+  await exportButton.click();
+  await expect(page.getByTestId("export-dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("export-dialog")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "单图", exact: true }).click();
+  await expect(exportButton).toBeDisabled();
 });

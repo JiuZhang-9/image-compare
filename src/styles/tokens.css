@@ -1,12 +1,12 @@
 /* 设计令牌唯一来源。组件中禁止出现裸色值。 */
 
 :root {
-  --layout-topbar: 3rem;
-  --layout-toolbar: 2.75rem;
-  --layout-inspector: 16.25rem;
-  --layout-filmstrip: 6rem;
-  --layout-statusbar: 2rem;
-  --control-height: 2rem;
+  --layout-topbar: 2.875rem;
+  --layout-toolbar: 2.375rem;
+  --layout-inspector: 15.75rem;
+  --layout-filmstrip: 5.375rem;
+  --layout-statusbar: 1.625rem;
+  --control-height: 1.75rem;
 }
 
 :root,
@@ -16,73 +16,77 @@
   --app-font-sans:
     Inter, "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
+  --app-font-mono:
+    Consolas, "Cascadia Mono", "SF Mono", Menlo, "Microsoft YaHei", monospace;
 
-  --app-bg: #0e0f11;
-  --app-surface: #17191d;
-  --app-surface-2: #1d2025;
-  --app-surface-raised: #1d2025;
-  --app-surface-hover: #23272d;
-  --app-surface-active: #2a2f36;
-  --app-border: #262a30;
-  --app-border-strong: #363b43;
-  --app-text: #e6e7e9;
-  --app-text-muted: #9a9fa6;
-  --app-text-subtle: #858b93;
-  --app-accent: #d99a4e;
-  --app-accent-hover: #e5ab63;
-  --app-accent-contrast: #1a1206;
-  --app-role-a: #d99a4e;
-  --app-role-b: #1d2025;
-  --app-role-a-contrast: #1a1206;
+  --app-bg: #070708;
+  --app-surface: #0b0b0d;
+  --app-surface-2: #141416;
+  --app-surface-raised: #101012;
+  --app-surface-hover: #17181b;
+  --app-surface-active: #1d1e22;
+  --app-border: #1c1d20;
+  --app-border-strong: #303238;
+  --app-text: #ecedee;
+  --app-text-muted: #a3a6ac;
+  --app-text-subtle: #8e9197;
+  --app-accent: #c8f53f;
+  --app-accent-hover: #d6ff55;
+  --app-accent-contrast: #0b1200;
+  --app-accent-line: #c8f53f;
+  --app-role-a: #c8f53f;
+  --app-role-b: #141416;
+  --app-role-a-contrast: #0b1200;
   --app-role-b-contrast: #ffffff;
-  --app-danger: #ef4444;
-  --app-danger-contrast: #ffffff;
-  --app-success: #22c55e;
-  --app-warning: #f59e0b;
-  --app-canvas: #0a0b0d;
-  --app-checker-a: #14171c;
-  --app-checker-b: #191d23;
-  --app-overlay: rgb(0 0 0 / 62%);
+  --app-danger: #ff6b5e;
+  --app-danger-contrast: #1a0503;
+  --app-success: #8edb3a;
+  --app-warning: #f5b041;
+  --app-canvas: #050506;
+  --app-checker-a: #0d0d0f;
+  --app-checker-b: #131315;
+  --app-overlay: rgb(8 8 10 / 66%);
   --app-overlay-text: #ffffff;
-  --app-focus: #d99a4e;
+  --app-focus: #c8f53f;
   --app-shadow-panel: 0 1px 0 rgb(255 255 255 / 4%), 0 8px 24px rgb(0 0 0 / 28%);
-  --app-shadow-popover: 0 12px 32px rgb(0 0 0 / 45%);
-  --app-ease: cubic-bezier(0.2, 0, 0, 1);
+  --app-shadow-popover: 0 18px 44px rgb(0 0 0 / 52%);
+  --app-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --app-bg: #f5f5f3;
-  --app-surface: #ffffff;
-  --app-surface-2: #efefec;
-  --app-surface-raised: #ffffff;
-  --app-surface-hover: #e9e9e5;
-  --app-surface-active: #e1e1dc;
-  --app-border: #dcdcd7;
-  --app-border-strong: #c4c4be;
-  --app-text: #1a1a18;
-  --app-text-muted: #6b6b66;
-  --app-text-subtle: #7a7a74;
-  --app-accent: #a8641f;
-  --app-accent-hover: #8f5316;
-  --app-accent-contrast: #ffffff;
-  --app-role-a: #a8641f;
-  --app-role-b: #1d2025;
-  --app-role-a-contrast: #ffffff;
+  --app-bg: #f2f2ee;
+  --app-surface: #f9f9f6;
+  --app-surface-2: #e8e8e3;
+  --app-surface-raised: #fbfbf8;
+  --app-surface-hover: #ecece7;
+  --app-surface-active: #e0e0da;
+  --app-border: #d6d6cf;
+  --app-border-strong: #b2b3ab;
+  --app-text: #121314;
+  --app-text-muted: #54575c;
+  --app-text-subtle: #65686d;
+  --app-accent: #c9f03c;
+  --app-accent-hover: #b9e12c;
+  --app-accent-contrast: #0b1200;
+  --app-accent-line: #557000;
+  --app-role-a: #c9f03c;
+  --app-role-b: #141416;
+  --app-role-a-contrast: #0b1200;
   --app-role-b-contrast: #ffffff;
-  --app-danger: #dc2626;
+  --app-danger: #b3261a;
   --app-danger-contrast: #ffffff;
-  --app-success: #16a34a;
-  --app-warning: #b45309;
-  --app-canvas: #e9e9e5;
-  --app-checker-a: #e2e7ed;
-  --app-checker-b: #eef2f6;
-  --app-overlay: rgb(0 0 0 / 62%);
+  --app-success: #15803d;
+  --app-warning: #a16207;
+  --app-canvas: #e9e9e4;
+  --app-checker-a: #e2e2dd;
+  --app-checker-b: #edede8;
+  --app-overlay: rgb(8 8 10 / 66%);
   --app-overlay-text: #ffffff;
-  --app-focus: #a8641f;
-  --app-shadow-panel: 0 1px 0 rgb(255 255 255 / 60%), 0 8px 24px rgb(15 23 42 / 8%);
-  --app-shadow-popover: 0 12px 32px rgb(15 23 42 / 14%);
+  --app-focus: #557000;
+  --app-shadow-panel: 0 1px 0 rgb(255 255 255 / 60%), 0 8px 24px rgb(20 20 18 / 8%);
+  --app-shadow-popover: 0 18px 44px rgb(20 20 18 / 20%);
 }
 
 /* 导出画布专用颜色；不跟随界面主题，保证黑白底导出稳定。 */
