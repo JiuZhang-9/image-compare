@@ -1,7 +1,7 @@
 {
   "name": "image-compare",
   "private": true,
-  "version": "1.3.0-team.12",
+  "version": "1.3.0-team.13",
   "license": "MIT",
   "main": "electron/main.cjs",
   "type": "module",
