@@ -4,6 +4,18 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 `1.3.0-team.N` 预发布序列。
 
+## [1.3.0-team.14] - 2026-12-26
+
+### Changed
+
+- 应用图标改为黄黑（石墨黑 + 酸性青柠）主题，沿用原「A/B 对比画框 + 中央切换徽章」图形：近黑渐变圆角底 + 青柠内环、左山体/太阳与右山体以青柠/黄绿渐变替换原蓝紫与青色，边框与中央徽章改米白，箭头改深色。
+- 同步更新所有图标位置：`public/app-logo.svg`（源文件）、`public/favicon.svg`、`src/assets/logo.png`（关于页/旧头部）、`electron/tray-icon.png`（托盘）、以及 `npm run icons` 生成的 `build/icon.png`、`build/icon.ico`（窗口/安装包）、`build/icon.icns`（macOS）。
+- 顶栏左上标题旁显示版本号（等宽小字 `v1.3.0-team.14`），不必再打开关于/设置查看；补 WorkbenchTopBar 单测。
+
+### Validation
+
+- 图标 512/128/32 预览检查通过；`npm run check` / `npm run e2e` / `smoke:electron` 见 BASELINE。
+
 ## [1.3.0-team.13] - 2026-12-26
 
 ### Fixed

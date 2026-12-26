@@ -2,6 +2,32 @@
 
 > 本文件记录准备期基线的可重复环境与验证结果。每次发版新建对应章节。
 
+## v1.3.0-team.14
+
+| 项       | 值                                                                                                          |
+| -------- | ----------------------------------------------------------------------------------------------------------- |
+| 版本     | `1.3.0-team.14`                                                                                             |
+| Git tag  | `v1.3.0-team.14`（annotated）                                                                               |
+| Commit   | 以 `v1.3.0-team.14` tag 指向的提交为准                                                                      |
+| 分支     | `main`                                                                                                      |
+| 仓库     | `JiuZhang-9/image-compare`（public）                                                                        |
+| Release  | 发布后回填                                                                                                  |
+| 冻结日期 | 2026-12-26                                                                                                  |
+| 主要变更 | 黄黑主题应用图标（app-logo / favicon / logo.png / tray-icon / build icon.* 全部同步）+ 顶栏标题旁显示版本号 |
+
+### 验证结果
+
+| 项                       | 结果                                                                                                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`          | 通过（format / lint / strict tsc / UI 规范 / 191 单测 / build）                                                                                                                             |
+| `npm run e2e`            | 28/28 通过                                                                                                                                                                                  |
+| `npm run smoke:electron` | 通过                                                                                                                                                                                        |
+| `npm run check:all`      | 通过（check + e2e + Electron smoke）                                                                                                                                                        |
+| `npm audit --omit=dev`   | 0 漏洞                                                                                                                                                                                      |
+| Windows 安装包           | 本机构建通过并打包冒烟通过（`D:/Temp/image-compare-release-1.3.0-team.14`，113,622,360 字节，SHA256 `9e1a5ac78a43384b2c534085c0a7846258673449afdb8a133b195f72d863cfcd`）；CI 另行构建并上传 |
+| `npm run smoke:packaged` | 通过（`IMAGE_COMPARE_RELEASE_DIR=D:/Temp/image-compare-release-1.3.0-team.14`）                                                                                                             |
+| 自动更新资产             | 待上传 Release                                                                                                                                                                              |
+
 ## v1.3.0-team.13
 
 | 项       | 值                                                                                                       |
