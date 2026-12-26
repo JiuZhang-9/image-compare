@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Image Compare · 方向 B 制图台</title>
+    <style>
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #070b12;
+        --panel: #0b111c;
+        --canvas: #05080e;
+        --surface-2: #111a2a;
+        --line: #182336;
+        --line-strong: #2a3b57;
+        --text: #e6ebf4;
+        --muted: #97a4ba;
+        --subtle: #7e8ba1;
+        --cobalt: #7b9cff;
+        --cobalt-fill: #3457ff;
+        --on-cobalt: #ffffff;
+        --chip-bg: rgba(5, 8, 14, 0.66);
+        --chip-text: #f2f5fb;
+      }
+
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --bg: #efede6;
+        --panel: #f7f5ef;
+        --canvas: #e6e2d8;
+        --surface-2: #ece8de;
+        --line: #d0cab9;
+        --line-strong: #a69f8c;
+        --text: #131a26;
+        --muted: #4c5768;
+        --subtle: #525d6d;
+        --cobalt: #1f43d9;
+        --cobalt-fill: #1f43d9;
+        --on-cobalt: #ffffff;
+        --chip-bg: rgba(5, 8, 14, 0.66);
+        --chip-text: #f2f5fb;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+      }
+
+      body {
+        color: var(--text);
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      button {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .mono {
+        font-family: Consolas, "Cascadia Mono", "SF Mono", Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .draft {
+        font-family: Bahnschrift, "DIN Alternate", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+
+      .app {
+        width: 1440px;
+        height: 900px;
+        display: grid;
+        grid-template-columns: 56px minmax(0, 1fr) 280px;
+        grid-template-rows: 40px minmax(0, 1fr) 106px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      /* ---------- Title bar ---------- */
+      .topbar {
+        display: flex;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        align-items: center;
+        gap: 10px;
+        padding: 0 14px 0 16px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+      }
+
+      .brand svg {
+        display: block;
+        flex: none;
+        width: 17px;
+        height: 17px;
+        color: var(--cobalt);
+      }
+
+      .brand-name {
+        font-family: Bahnschrift, "DIN Alternate", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+      }
+
+      .vr {
+        width: 1px;
+        height: 14px;
+        margin: 0 4px;
+        background: var(--line-strong);
+      }
+
+      .doc-name {
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .doc-meta {
+        color: var(--subtle);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .top-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+      }
+
+      .top-stat {
+        margin-right: 8px;
+        color: var(--muted);
+        font-size: 11.5px;
+        white-space: nowrap;
+      }
+
+      .icon-btn {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 2px;
+        color: var(--muted);
+        transition: color 120ms ease, background-color 120ms ease;
+      }
+
+      .icon-btn:hover {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .icon-btn svg {
+        display: block;
+        width: 15px;
+        height: 15px;
+      }
+
+      .ghost-btn {
+        height: 26px;
+        padding: 0 9px;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        color: var(--muted);
+        font-size: 12px;
+        transition: color 120ms ease, border-color 120ms ease;
+      }
+
+      .ghost-btn:hover {
+        border-color: var(--line-strong);
+        color: var(--text);
+      }
+
+      .solid-btn {
+        height: 26px;
+        padding: 0 11px;
+        border-radius: 2px;
+        background: var(--cobalt-fill);
+        color: var(--on-cobalt);
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: opacity 120ms ease, transform 120ms ease;
+      }
+
+      .solid-btn:hover {
+        opacity: 0.92;
+      }
+
+      .solid-btn:active {
+        transform: translateY(1px);
+      }
+
+      /* ---------- Left rail ---------- */
+      .rail {
+        display: flex;
+        grid-column: 1;
+        grid-row: 2 / span 2;
+        flex-direction: column;
+        align-items: stretch;
+        background: var(--panel);
+        border-right: 1px solid var(--line);
+      }
+
+      .rail-tabs {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .rail-tab {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 88px;
+        color: var(--muted);
+        transition: color 140ms ease, background-color 140ms ease;
+      }
+
+      .rail-tab:hover {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .rail-tab.is-active {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .rail-tab.is-active::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 2px;
+        background: var(--cobalt);
+      }
+
+      .rail-num {
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 10.5px;
+        line-height: 1;
+        color: var(--subtle);
+      }
+
+      .rail-tab.is-active .rail-num {
+        color: var(--cobalt);
+      }
+
+      .rail-label {
+        font-size: 12px;
+        line-height: 1;
+        letter-spacing: 0.2em;
+        writing-mode: vertical-rl;
+      }
+
+      .rail-tools {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        margin-top: auto;
+        border-top: 1px solid var(--line);
+      }
+
+      .rail-tool {
+        display: grid;
+        place-items: center;
+        height: 42px;
+        color: var(--muted);
+        transition: color 120ms ease, background-color 120ms ease;
+      }
+
+      .rail-tool + .rail-tool {
+        border-top: 1px solid var(--line);
+      }
+
+      .rail-tool:hover {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .rail-tool svg {
+        display: block;
+        width: 16px;
+        height: 16px;
+      }
+
+      /* ---------- Work area ---------- */
+      .work {
+        grid-column: 2;
+        grid-row: 2;
+        min-width: 0;
+        min-height: 0;
+        padding: 12px 16px 10px 12px;
+        background: var(--canvas);
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: 20px 1058px;
+        grid-template-rows: 20px 712px;
+      }
+
+      .ruler-corner {
+        display: grid;
+        place-items: center;
+        border-right: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 10px;
+        letter-spacing: 0.06em;
+      }
+
+      .ruler-h {
+        position: relative;
+        border-bottom: 1px solid var(--line);
+        background-image:
+          linear-gradient(to right, var(--line-strong) 1px, transparent 1px),
+          linear-gradient(to right, var(--line) 1px, transparent 1px);
+        background-repeat: repeat-x;
+        background-position: 0 100%, 0 100%;
+        background-size: 8.3333% 7px, 4.1667% 4px;
+      }
+
+      .ruler-h span {
+        position: absolute;
+        top: 3px;
+        color: var(--subtle);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 9.5px;
+        line-height: 1;
+        transform: translateX(-50%);
+      }
+
+      .ruler-h span:first-child {
+        transform: none;
+      }
+
+      .ruler-h span:last-child {
+        transform: translateX(-100%);
+      }
+
+      .ruler-v {
+        position: relative;
+        border-right: 1px solid var(--line);
+        background-image:
+          linear-gradient(to bottom, var(--line-strong) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+        background-repeat: repeat-y;
+        background-position: 100% 0, 100% 0;
+        background-size: 7px 16.6667%, 4px 8.3333%;
+      }
+
+      .ruler-v span {
+        position: absolute;
+        left: 4px;
+        color: var(--subtle);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 9.5px;
+        line-height: 1;
+        writing-mode: vertical-rl;
+        transform: translateY(-50%);
+      }
+
+      .ruler-v span:first-child {
+        transform: none;
+      }
+
+      .ruler-v span:last-child {
+        transform: translateY(-100%);
+      }
+
+      .frame {
+        position: relative;
+        grid-column: 2;
+        grid-row: 2;
+        overflow: hidden;
+        border: 1px solid var(--line-strong);
+        background: var(--canvas);
+      }
+
+      .frame > img,
+      .a-layer img {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        user-select: none;
+      }
+
+      .a-layer {
+        position: absolute;
+        inset: 0;
+        clip-path: inset(0 50% 0 0);
+      }
+
+      /* registration marks */
+      .reg {
+        position: absolute;
+        z-index: 3;
+        width: 14px;
+        height: 14px;
+        color: var(--cobalt);
+        opacity: 0.85;
+        pointer-events: none;
+      }
+
+      .reg svg {
+        display: block;
+        width: 14px;
+        height: 14px;
+      }
+
+      .reg.tl { top: 6px; left: 6px; }
+      .reg.tr { top: 6px; right: 6px; }
+      .reg.bl { bottom: 6px; left: 6px; }
+      .reg.br { right: 6px; bottom: 6px; }
+
+      /* crosshair */
+      .cross-h,
+      .cross-v {
+        position: absolute;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .cross-h {
+        top: 50%;
+        right: 0;
+        left: 0;
+        height: 1px;
+        background-image: linear-gradient(to right, var(--cobalt) 0 5px, transparent 5px 10px);
+        background-size: 10px 1px;
+        opacity: 0.34;
+      }
+
+      .cross-v {
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 1px;
+        background-image: linear-gradient(to bottom, var(--cobalt) 0 5px, transparent 5px 10px);
+        background-size: 1px 10px;
+        opacity: 0.4;
+      }
+
+      /* A/B tags */
+      .ab-tag {
+        position: absolute;
+        top: 40px;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .ab-tag.a {
+        left: 24px;
+      }
+
+      .ab-tag.b {
+        right: 24px;
+        flex-direction: row-reverse;
+      }
+
+      .ab-key {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        font-family: Bahnschrift, "DIN Alternate", sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .ab-tag.a .ab-key {
+        background: var(--cobalt-fill);
+        color: var(--on-cobalt);
+      }
+
+      .ab-tag.b .ab-key {
+        border: 1px solid var(--cobalt);
+        background: var(--chip-bg);
+        color: var(--chip-text);
+      }
+
+      .ab-file {
+        padding: 4px 6px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: var(--chip-bg);
+        color: var(--chip-text);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+      }
+
+      /* divider as a dimension line */
+      .divider {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        z-index: 5;
+        width: 2px;
+        background: var(--cobalt);
+      }
+
+      .divider::before,
+      .divider::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        width: 0;
+        height: 0;
+        border-right: 5px solid transparent;
+        border-left: 5px solid transparent;
+        transform: translateX(-50%);
+      }
+
+      .divider::before {
+        top: 0;
+        border-top: 8px solid var(--cobalt);
+      }
+
+      .divider::after {
+        bottom: 0;
+        border-bottom: 8px solid var(--cobalt);
+      }
+
+      .dim-label {
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        padding: 4px 7px;
+        border: 1px solid var(--cobalt);
+        background: var(--panel);
+        color: var(--cobalt);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+        font-weight: 700;
+        line-height: 1;
+        white-space: nowrap;
+        transform: translateX(-50%);
+      }
+
+      .divider-knob {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 15px;
+        height: 15px;
+        border: 2px solid var(--cobalt);
+        background: var(--panel);
+        transform: translate(-50%, -50%) rotate(45deg);
+      }
+
+      /* ---------- Bottom sheet register ---------- */
+      .register {
+        display: flex;
+        grid-column: 2;
+        grid-row: 3;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        padding: 0 16px;
+        overflow: hidden;
+        background: var(--panel);
+        border-top: 1px solid var(--line);
+      }
+
+      .reg-index {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        gap: 2px;
+        width: 56px;
+        padding-right: 8px;
+      }
+
+      .reg-index strong {
+        font-family: Bahnschrift, "DIN Alternate", sans-serif;
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.02em;
+      }
+
+      .reg-index span {
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.2;
+      }
+
+      .sheet-item {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        gap: 4px;
+        width: 104px;
+        text-align: left;
+      }
+
+      .sheet-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 13px;
+        color: var(--subtle);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 10.5px;
+        line-height: 1;
+      }
+
+      .sheet-role {
+        display: grid;
+        place-items: center;
+        width: 15px;
+        height: 13px;
+        font-family: Bahnschrift, "DIN Alternate", sans-serif;
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      .sheet-role.is-a {
+        background: var(--cobalt-fill);
+        color: var(--on-cobalt);
+      }
+
+      .sheet-role.is-b {
+        border: 1px solid var(--cobalt);
+        color: var(--cobalt);
+      }
+
+      .sheet-img {
+        position: relative;
+        display: block;
+        width: 104px;
+        height: 65px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        transition: border-color 140ms ease, box-shadow 140ms ease;
+      }
+
+      .sheet-item:hover .sheet-img {
+        border-color: var(--line-strong);
+      }
+
+      .sheet-img img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .sheet-item.is-selected .sheet-img {
+        border-color: var(--cobalt);
+        box-shadow: 0 0 0 1px var(--cobalt);
+      }
+
+      .sheet-item.is-selected .sheet-img::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 0;
+        border-top: 10px solid var(--cobalt);
+        border-left: 10px solid transparent;
+      }
+
+      .reg-hint {
+        flex: 1;
+        min-width: 0;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      /* ---------- Spec sheet ---------- */
+      .spec {
+        display: flex;
+        grid-column: 3;
+        grid-row: 2 / span 2;
+        flex-direction: column;
+        min-height: 0;
+        background: var(--panel);
+        border-left: 1px solid var(--line);
+      }
+
+      .spec-head {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        height: 40px;
+        padding: 0 10px 0 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .spec-head h2 {
+        margin: 0;
+        font-family: Bahnschrift, "DIN Alternate", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+
+      .spec-body {
+        flex: 1;
+        min-height: 0;
+        padding: 4px 16px 0;
+        overflow: hidden;
+      }
+
+      .spec-title {
+        margin: 14px 0 6px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 500;
+      }
+
+      .spec-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+
+      .spec-table th,
+      .spec-table td {
+        padding: 6px 0;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      .spec-table th {
+        color: var(--muted);
+        font-size: 11.5px;
+        font-weight: 500;
+      }
+
+      .spec-table th:first-child,
+      .spec-table td:first-child {
+        width: 52px;
+      }
+
+      .spec-table td {
+        color: var(--text);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+      }
+
+      .spec-table td.label {
+        color: var(--muted);
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        font-size: 12px;
+      }
+
+      .spec-table .col-a {
+        color: var(--cobalt);
+      }
+
+      .spec-kv {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 31px;
+        border-bottom: 1px solid var(--line);
+        font-size: 12.5px;
+      }
+
+      .spec-kv span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .spec-kv b {
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 12px;
+        font-weight: 400;
+      }
+
+      .spec-note {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 16px;
+        color: var(--subttle);
+        color: var(--subtle);
+        font-size: 11.5px;
+        line-height: 1.5;
+      }
+
+      .spec-note .swatch {
+        flex: none;
+        width: 26px;
+        height: 14px;
+        border: 1px solid var(--line-strong);
+        background: repeating-linear-gradient(
+          -45deg,
+          transparent 0 3px,
+          var(--line-strong) 3px 4px
+        );
+      }
+
+      .spec-foot {
+        flex: none;
+        padding: 10px 16px 12px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12.5px;
+        line-height: 1.75;
+      }
+
+      .spec-foot kbd {
+        display: inline-block;
+        min-width: 18px;
+        padding: 0 4px;
+        border: 1px solid var(--line-strong);
+        border-radius: 2px;
+        color: var(--text);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 10.5px;
+        line-height: 16px;
+        text-align: center;
+      }
+
+      .theming,
+      .theming * {
+        transition:
+          background-color 150ms ease,
+          border-color 150ms ease,
+          color 150ms ease,
+          box-shadow 150ms ease !important;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <svg viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="14" height="14" />
+            <path d="M1.5 8.5h14M8.5 1.5v14" />
+            <circle cx="8.5" cy="8.5" r="2.6" />
+          </svg>
+          <span class="brand-name">Image Compare</span>
+        </div>
+        <span class="vr" aria-hidden="true"></span>
+        <span class="doc-name mono">pier-golden</span>
+        <span class="doc-meta">7 张 · A/B 对比</span>
+
+        <div class="top-right">
+          <span class="top-stat mono">2400 × 1500</span>
+          <button class="icon-btn" id="themeBtn" aria-label="切换明暗主题" title="切换明暗主题">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <circle cx="8" cy="8" r="3" />
+              <path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1" />
+            </svg>
+          </button>
+          <button class="ghost-btn">导入</button>
+          <button class="solid-btn">导出 PNG</button>
+        </div>
+      </header>
+
+      <nav class="rail" aria-label="视图模式">
+        <div class="rail-tabs">
+          <button class="rail-tab" aria-current="false" title="单图视图 (1)">
+            <span class="rail-num">01</span>
+            <span class="rail-label">单图</span>
+          </button>
+          <button class="rail-tab is-active" aria-current="true" title="A/B 对比 (2)">
+            <span class="rail-num">02</span>
+            <span class="rail-label">对比</span>
+          </button>
+          <button class="rail-tab" aria-current="false" title="网格视图 (3)">
+            <span class="rail-num">03</span>
+            <span class="rail-label">网格</span>
+          </button>
+        </div>
+        <div class="rail-tools">
+          <button class="rail-tool" title="顺时针旋转 90° (R)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <path d="M13.5 6.5A6 6 0 1 0 14 9" />
+              <path d="M13.5 2.5v4h-4" />
+            </svg>
+          </button>
+          <button class="rail-tool" title="重置分隔与缩放 (0)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <path d="M2 8h12M5 5L2 8l3 3M11 5l3 3-3 3" />
+            </svg>
+          </button>
+          <button class="rail-tool" title="快捷键 (?)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.2" />
+              <path d="M6.2 6.2a1.9 1.9 0 1 1 2.8 1.6c-.7.4-1 .8-1 1.5" />
+              <path d="M8 11.4v.2" />
+            </svg>
+          </button>
+        </div>
+      </nav>
+
+      <main class="work">
+        <div class="board">
+          <div class="ruler-corner mono">PX</div>
+          <div class="ruler-h" aria-hidden="true">
+            <span style="left: 2px">0</span>
+            <span style="left: 16.67%">200</span>
+            <span style="left: 33.33%">400</span>
+            <span style="left: 50%">600</span>
+            <span style="left: 66.67%">800</span>
+            <span style="left: 83.33%">1000</span>
+            <span style="left: calc(100% - 2px)">1200</span>
+          </div>
+          <div class="ruler-v" aria-hidden="true">
+            <span style="top: 2px">0</span>
+            <span style="top: 33.33%">250</span>
+            <span style="top: 66.67%">500</span>
+            <span style="top: calc(100% - 2px)">750</span>
+          </div>
+
+          <section class="frame" aria-label="A/B 对比画布">
+            <img src="assets/pier-golden-v2-1200.jpg" alt="B：pier-golden-v2@2x.jpg" />
+            <div class="a-layer">
+              <img src="assets/pier-golden-1200.jpg" alt="A：pier-golden@2x.jpg" />
+            </div>
+
+            <span class="reg tl" aria-hidden="true">
+              <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1">
+                <path d="M0 5V0h5M2 8h4M5 2v4" />
+              </svg>
+            </span>
+            <span class="reg tr" aria-hidden="true">
+              <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1">
+                <path d="M14 5V0H9M12 8H8M9 2v4" />
+              </svg>
+            </span>
+            <span class="reg bl" aria-hidden="true">
+              <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1">
+                <path d="M0 9v5h5M2 6h4M5 12V8" />
+              </svg>
+            </span>
+            <span class="reg br" aria-hidden="true">
+              <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1">
+                <path d="M14 9v5H9M12 6H8M9 12V8" />
+              </svg>
+            </span>
+
+            <div class="cross-h" aria-hidden="true"></div>
+            <div class="cross-v" aria-hidden="true"></div>
+
+            <div class="ab-tag a">
+              <span class="ab-key">A</span>
+              <span class="ab-file">pier-golden@2x.jpg</span>
+            </div>
+            <div class="ab-tag b">
+              <span class="ab-key">B</span>
+              <span class="ab-file">pier-golden-v2@2x.jpg</span>
+            </div>
+
+            <div class="divider" aria-hidden="true">
+              <span class="dim-label">50.0%</span>
+              <span class="divider-knob"></span>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="register" aria-label="帧索引">
+        <div class="reg-index">
+          <strong>02</strong>
+          <span class="mono">/ 07 帧</span>
+        </div>
+
+        <button class="sheet-item" title="pier-golden@2x.jpg · A 参照">
+          <span class="sheet-top mono">
+            <span>01</span>
+            <span class="sheet-role is-a">A</span>
+          </span>
+          <span class="sheet-img"><img src="assets/thumb-pier.jpg" alt="pier-golden@2x.jpg" /></span>
+        </button>
+
+        <button class="sheet-item is-selected" aria-current="true" title="pier-golden-v2@2x.jpg · 当前 B">
+          <span class="sheet-top mono">
+            <span>02</span>
+            <span class="sheet-role is-b">B</span>
+          </span>
+          <span class="sheet-img"><img src="assets/thumb-pier-v2.jpg" alt="pier-golden-v2@2x.jpg" /></span>
+        </button>
+
+        <button class="sheet-item" title="starry-sky.jpg · 设为 B">
+          <span class="sheet-top mono"><span>03</span></span>
+          <span class="sheet-img"><img src="assets/thumb-starry.jpg" alt="starry-sky.jpg" /></span>
+        </button>
+
+        <button class="sheet-item" title="beach-hut.jpg · 设为 B">
+          <span class="sheet-top mono"><span>04</span></span>
+          <span class="sheet-img"><img src="assets/thumb-beach.jpg" alt="beach-hut.jpg" /></span>
+        </button>
+
+        <button class="sheet-item" title="lake-view.jpg · 设为 B">
+          <span class="sheet-top mono"><span>05</span></span>
+          <span class="sheet-img"><img src="assets/thumb-lake.jpg" alt="lake-view.jpg" /></span>
+        </button>
+
+        <button class="sheet-item" title="waterfall.jpg · 设为 B">
+          <span class="sheet-top mono"><span>06</span></span>
+          <span class="sheet-img"><img src="assets/thumb-waterfall.jpg" alt="waterfall.jpg" /></span>
+        </button>
+
+        <button class="sheet-item" title="railway.jpg · 设为 B">
+          <span class="sheet-top mono"><span>07</span></span>
+          <span class="sheet-img"><img src="assets/thumb-railway.jpg" alt="railway.jpg" /></span>
+        </button>
+
+        <span class="reg-hint">单击设 B · Shift 设 A</span>
+      </footer>
+
+      <aside class="spec" aria-label="规格表">
+        <div class="spec-head">
+          <h2>规格表</h2>
+          <button class="icon-btn" aria-label="收起规格表" title="收起规格表 (Ctrl+Shift+B)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <path d="M6 3.5L10.5 8 6 12.5" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="spec-body">
+          <h3 class="spec-title">对比对象</h3>
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th class="col-a">A 参照</th>
+                <th>B 当前</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="label">文件</td>
+                <td class="col-a">pier-golden@2x.jpg</td>
+                <td>pier-golden-v2@2x.jpg</td>
+              </tr>
+              <tr>
+                <td class="label">尺寸</td>
+                <td class="col-a">2400 × 1500</td>
+                <td>2400 × 1500</td>
+              </tr>
+              <tr>
+                <td class="label">格式</td>
+                <td class="col-a">JPEG</td>
+                <td>JPEG</td>
+              </tr>
+              <tr>
+                <td class="label">大小</td>
+                <td class="col-a">453 KB</td>
+                <td>607 KB</td>
+              </tr>
+              <tr>
+                <td class="label">色彩</td>
+                <td class="col-a">sRGB</td>
+                <td>sRGB</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3 class="spec-title">当前测量</h3>
+          <div class="spec-kv"><span>分割位置</span><b>50.0%</b></div>
+          <div class="spec-kv"><span>旋转角度</span><b>0.0°</b></div>
+          <div class="spec-kv"><span>缩放比例</span><b>100%</b></div>
+          <div class="spec-kv"><span>对比画布</span><b>1058 × 661</b></div>
+
+          <h3 class="spec-title">图集</h3>
+          <div class="spec-kv"><span>图片数量</span><b>7 张</b></div>
+          <div class="spec-kv"><span>总体积</span><b>1.7 MB</b></div>
+
+          <div class="spec-note">
+            <span class="swatch" aria-hidden="true"></span>
+            <span>标尺按原始像素 1200 × 750 标注</span>
+          </div>
+        </div>
+
+        <div class="spec-foot">
+          <kbd>←</kbd> <kbd>→</kbd> 移动分隔线 · <kbd>R</kbd> 旋转 90°<br />
+          <kbd>空格</kbd> 按住查看 B · <kbd>0</kbd> 重置
+        </div>
+      </aside>
+    </div>
+
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var params = new URLSearchParams(location.search);
+        if (params.get("theme") === "light") root.dataset.theme = "light";
+        var btn = document.getElementById("themeBtn");
+        btn.addEventListener("click", function () {
+          root.classList.add("theming");
+          root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+          setTimeout(function () {
+            root.classList.remove("theming");
+          }, 180);
+        });
+      })();
+    </script>
+  </body>
+</html>

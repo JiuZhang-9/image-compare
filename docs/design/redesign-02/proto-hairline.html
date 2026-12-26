@@ -1,0 +1,5393 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" class="entry">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Image Compare · 发丝仪器 · 可交互原型</title>
+    <style>
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #070708;
+        --chrome: #0b0b0d;
+        --canvas: #050506;
+        --surface-2: #141416;
+        --line: #1c1d20;
+        --line-strong: #303238;
+        --text: #ecedee;
+        --muted: #a3a6ac;
+        --subtle: #8e9197;
+        --accent: #c8f53f;
+        --accent-ink: #0b1200;
+        --accent-line: #c8f53f;
+        --danger: #ff6b5e;
+        --img-chip-bg: rgba(8, 8, 10, 0.66);
+        --img-chip-text: #f4f5f6;
+        --backdrop: rgba(0, 0, 0, 0.62);
+        --menu-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+      }
+
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --bg: #f2f2ee;
+        --chrome: #f9f9f6;
+        --canvas: #e9e9e4;
+        --surface-2: #e8e8e3;
+        --line: #d6d6cf;
+        --line-strong: #b2b3ab;
+        --text: #121314;
+        --muted: #54575c;
+        --subtle: #65686d;
+        --accent: #c9f03c;
+        --accent-ink: #0b1200;
+        --accent-line: #557000;
+        --danger: #b3261a;
+        --img-chip-bg: rgba(8, 8, 10, 0.66);
+        --img-chip-text: #f4f5f6;
+        --backdrop: rgba(12, 12, 10, 0.42);
+        --menu-shadow: 0 18px 44px rgba(20, 20, 18, 0.18);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+      }
+
+      body {
+        font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        overflow: hidden;
+      }
+
+      button {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 1px solid var(--accent-line);
+        outline-offset: 2px;
+      }
+
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      .mono {
+        font-family: Consolas, "Cascadia Mono", "SF Mono", Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      svg {
+        display: block;
+      }
+
+      .viewport {
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      .app {
+        position: relative;
+        width: 1440px;
+        height: 900px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        transform: scale(var(--fit, 1));
+        transform-origin: center center;
+      }
+
+      /* ---------- Top bar ---------- */
+      .topbar {
+        position: relative;
+        z-index: 14;
+        display: flex;
+        flex: none;
+        align-items: center;
+        height: 46px;
+        padding: 0 12px 0 16px;
+        background: var(--chrome);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+        font-size: 13px;
+        letter-spacing: 0.01em;
+      }
+
+      .brand-mark {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        color: var(--accent-line);
+      }
+
+      .brand-name {
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .brand-sep {
+        width: 1px;
+        height: 14px;
+        margin: 0 3px;
+        background: var(--line-strong);
+      }
+
+      .brand-set {
+        color: var(--muted);
+        font-weight: 400;
+        white-space: nowrap;
+      }
+
+      .brand-count {
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .views {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        display: flex;
+        align-items: stretch;
+        height: 46px;
+        transform: translateX(-50%);
+      }
+
+      .view {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 12px;
+        color: var(--muted);
+        font-size: 13px;
+        transition: color 140ms ease;
+      }
+
+      .view svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .view:hover {
+        color: var(--text);
+      }
+
+      .view.is-active {
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      .view-underline {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: 44px;
+        height: 2px;
+        background: var(--accent-line);
+        transform: translateX(-50%);
+        transition:
+          left 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+          width 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        margin-left: auto;
+      }
+
+      .icon-btn {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 2px;
+        color: var(--muted);
+        transition: color 120ms ease, background-color 120ms ease;
+      }
+
+      .icon-btn:hover {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .icon-btn.is-active {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .icon-btn svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .text-btn {
+        display: grid;
+        place-items: center;
+        min-width: 30px;
+        height: 28px;
+        padding: 0 6px;
+        border-radius: 2px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        transition: color 120ms ease, background-color 120ms ease;
+      }
+
+      .text-btn:hover {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .vsep {
+        flex: none;
+        width: 1px;
+        height: 16px;
+        margin: 0 6px;
+        background: var(--line);
+      }
+
+      .primary-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 11px;
+        border-radius: 999px;
+        background: var(--text);
+        color: var(--bg);
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: transform 120ms ease, opacity 120ms ease;
+      }
+
+      .primary-btn:hover {
+        opacity: 0.9;
+      }
+
+      .primary-btn:active {
+        transform: scale(0.96);
+      }
+
+      .primary-btn svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      .ghost-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 28px;
+        padding: 0 9px;
+        border-radius: 2px;
+        color: var(--muted);
+        font-size: 12.5px;
+        white-space: nowrap;
+        transition: color 120ms ease, background-color 120ms ease;
+      }
+
+      .ghost-btn:hover {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .ghost-btn svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      /* theme icons swap by resolved theme */
+      :root[data-theme="dark"] .icon-moon,
+      :root[data-theme="light"] .icon-sun {
+        display: none;
+      }
+
+      /* ---------- Body: library | main | inspector ---------- */
+      .body {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .main {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      /* ---------- Library panel ---------- */
+      .library {
+        flex: none;
+        width: 0;
+        overflow: hidden;
+        background: var(--chrome);
+        border-right: 1px solid transparent;
+        transition:
+          width 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+          border-color 180ms ease;
+      }
+
+      .library.is-open {
+        width: 300px;
+        border-right-color: var(--line);
+      }
+
+      .lib-clip {
+        display: flex;
+        flex-direction: column;
+        width: 300px;
+        height: 100%;
+        min-height: 0;
+      }
+
+      .lib-head {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        height: 38px;
+        padding: 0 8px 0 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .lib-head h2 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .lib-search {
+        position: relative;
+        flex: none;
+        padding: 10px 12px;
+      }
+
+      .lib-search svg {
+        position: absolute;
+        top: 50%;
+        left: 21px;
+        width: 14px;
+        height: 14px;
+        color: var(--subtle);
+        transform: translateY(-50%);
+        pointer-events: none;
+      }
+
+      .lib-search input {
+        width: 100%;
+        height: 28px;
+        padding: 0 8px 0 28px;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        background: var(--bg);
+        color: var(--text);
+        font: inherit;
+        font-size: 12.5px;
+        outline: none;
+      }
+
+      .lib-search input::placeholder {
+        color: var(--subtle);
+      }
+
+      .lib-search input:focus {
+        border-color: var(--line-strong);
+      }
+
+      .lib-list {
+        flex: 1;
+        min-height: 0;
+        padding: 0 8px 8px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+
+      .lib-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 6px;
+        border-radius: 2px;
+        text-align: left;
+        transition: background-color 120ms ease;
+      }
+
+      .lib-item:hover {
+        background: var(--surface-2);
+      }
+
+      .lib-item.is-selected {
+        background: var(--surface-2);
+        box-shadow: inset 2px 0 0 var(--accent-line);
+      }
+
+      .lib-thumb {
+        position: relative;
+        display: block;
+        flex: none;
+        width: 54px;
+        height: 34px;
+        background: var(--surface-2);
+      }
+
+      .lib-thumb img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .lib-role {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        display: grid;
+        place-items: center;
+        width: 14px;
+        height: 14px;
+        border-radius: 1px;
+        font-size: 9px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .lib-role.is-a {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .lib-role.is-b {
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: rgba(8, 8, 10, 0.7);
+        color: #fff;
+      }
+
+      .lib-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .lib-name {
+        overflow: hidden;
+        font-size: 12.5px;
+        line-height: 1.3;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .lib-meta {
+        color: var(--subtle);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11px;
+        line-height: 1.3;
+      }
+
+      .lib-empty {
+        padding: 22px 10px;
+        color: var(--muted);
+        font-size: 12.5px;
+        text-align: center;
+      }
+
+      .lib-foot {
+        flex: none;
+        padding: 9px 14px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+      }
+
+      /* ---------- Viewer toolbar ---------- */
+      .toolbar {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 10px;
+        height: 38px;
+        padding: 0 10px 0 12px;
+        overflow: hidden;
+        background: var(--chrome);
+        border-bottom: 1px solid var(--line);
+        container-type: inline-size;
+      }
+
+      .tb-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .tb-mode {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 12.5px;
+        white-space: nowrap;
+      }
+
+      .tb-mode svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .toolbar.mode-single .tb-mode-single,
+      .toolbar.mode-grid .tb-mode-grid {
+        display: inline-flex;
+      }
+
+      .cmp-controls {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .toolbar.mode-compare .cmp-controls {
+        display: flex;
+      }
+
+      .tb-label {
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .seg {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        padding: 1px;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+      }
+
+      .seg-btn {
+        height: 24px;
+        padding: 0 8px;
+        border-radius: 1px;
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+        transition: color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+      }
+
+      .seg-btn:hover {
+        color: var(--text);
+      }
+
+      .seg-btn.is-active {
+        background: var(--surface-2);
+        color: var(--text);
+        box-shadow: inset 0 0 0 1px var(--line-strong);
+      }
+
+      .tb-right {
+        display: flex;
+        align-items: center;
+        gap: 1px;
+        margin-left: auto;
+      }
+
+      .zoom {
+        display: flex;
+        flex: none;
+        align-items: center;
+        height: 26px;
+        margin-right: 4px;
+        padding: 0 2px;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+      }
+
+      .zoom button {
+        display: grid;
+        place-items: center;
+        height: 24px;
+        min-width: 24px;
+        padding: 0 4px;
+        border-radius: 1px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1;
+        transition: color 120ms ease, background-color 120ms ease;
+      }
+
+      .zoom button:hover {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .zoom .zoom-value {
+        min-width: 70px;
+        padding: 0 5px;
+        color: var(--text);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .tb-btn {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        height: 26px;
+        padding: 0 6px;
+        border-radius: 2px;
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+        transition: color 120ms ease, background-color 120ms ease;
+      }
+
+      .tb-btn:hover {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .tb-btn.is-active,
+      .tb-btn.is-on {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .tb-btn.is-active {
+        color: var(--accent-line);
+      }
+
+      .tb-btn svg {
+        flex: none;
+        width: 14px;
+        height: 14px;
+      }
+
+      @container (max-width: 1010px) {
+        .tb-btn span {
+          display: none;
+        }
+        .tb-btn {
+          width: 26px;
+          padding: 0;
+          justify-content: center;
+        }
+        .tb-label {
+          display: none;
+        }
+      }
+
+      /* ---------- Stage ---------- */
+      .stage {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        background: var(--canvas);
+      }
+
+      .ruler {
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        z-index: 9;
+        height: 20px;
+        border-bottom: 1px solid var(--line);
+        background-color: var(--canvas);
+        background-image:
+          linear-gradient(to right, var(--line-strong) 1px, transparent 1px),
+          linear-gradient(to right, var(--line) 1px, transparent 1px);
+        background-repeat: repeat-x;
+        background-position: 0 100%, 0 100%;
+        background-size: 20% 8px, 4% 4px;
+      }
+
+      .ruler span.tick {
+        position: absolute;
+        top: 3px;
+        color: var(--subtle);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 10px;
+        line-height: 1;
+        transform: translateX(-50%);
+      }
+
+      .ruler span.tick:first-child {
+        transform: none;
+      }
+
+      .ruler span.tick.last {
+        transform: translateX(-100%);
+      }
+
+      .ruler-cursor {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 1px;
+        background: var(--accent-line);
+        transition: left 80ms linear;
+      }
+
+      .ruler-cursor::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -2px;
+        width: 5px;
+        height: 5px;
+        background: var(--accent-line);
+      }
+
+      .stage-inner {
+        position: absolute;
+        inset: 20px 0 0 0;
+        overflow: hidden;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+      }
+
+      .stage-inner.is-panning {
+        cursor: grabbing;
+      }
+
+      .stage.mode-multi .stage-inner,
+      .stage.is-empty .stage-inner {
+        cursor: default;
+      }
+
+      .stage-inner.switching {
+        animation: stage-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      @keyframes stage-in {
+        from {
+          opacity: 0.25;
+          transform: translateY(5px) scale(0.997);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .overlay-view {
+        position: absolute;
+        inset: 0;
+      }
+
+      .layer {
+        position: absolute;
+        inset: 0;
+      }
+
+      .layer img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        transform-origin: center center;
+        will-change: transform;
+        -webkit-user-drag: none;
+      }
+
+      .layer-a {
+        clip-path: inset(0 50% 0 0);
+      }
+
+      .stage.mode-single .layer-a,
+      .stage.mode-single .ab-card,
+      .stage.mode-single .divider-line,
+      .stage.mode-single .divider-readout,
+      .stage.mode-single .divider-arc,
+      .stage.mode-single .divider-handle,
+      .stage.mode-single .ruler-cursor,
+      .stage.mode-multi .overlay-view,
+      .stage.mode-multi .side-view,
+      .stage.mode-single .side-view,
+      .stage.mode-compare.cmp-side .overlay-view,
+      .stage.mode-compare.cmp-side .ruler-cursor,
+      .stage.mode-compare.cmp-overlay .side-view,
+      .stage.is-empty .overlay-view,
+      .stage.is-empty .side-view,
+      .stage.is-empty .multi-grid,
+      .stage.is-empty .ruler-cursor,
+      .stage:not(.mode-multi) .multi-grid,
+      .stage.is-empty .single-info {
+        display: none;
+      }
+
+      /* overlay labels / info cards */
+      .ab-card {
+        position: absolute;
+        top: 12px;
+        z-index: 6;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        max-width: calc(50% - 34px);
+        padding: 5px 8px 6px;
+        border-radius: 2px;
+        background: var(--img-chip-bg);
+        color: var(--img-chip-text);
+        pointer-events: none;
+      }
+
+      .ab-card-a {
+        left: 24px;
+      }
+
+      .ab-card-b {
+        right: 24px;
+        align-items: flex-end;
+      }
+
+      .ab-card-top {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+        max-width: 100%;
+        font-size: 12px;
+        line-height: 1;
+      }
+
+      .ab-card-b .ab-card-top {
+        flex-direction: row-reverse;
+      }
+
+      .ab-badge {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 2px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .ab-card-a .ab-badge {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .ab-card-b .ab-badge {
+        border: 1px solid rgba(255, 255, 255, 0.32);
+        color: #fff;
+      }
+
+      .ab-name {
+        overflow: hidden;
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .ab-meta {
+        max-width: 100%;
+        overflow: hidden;
+        color: rgba(244, 245, 246, 0.78);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11px;
+        line-height: 1.35;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .stage.hide-info .ab-card,
+      .stage.hide-info .single-info,
+      .stage.hide-info .pane-info,
+      .stage.hide-info .multi-name,
+      .stage.hide-info .pane-label-text {
+        display: none;
+      }
+
+      /* single view info */
+      .single-info {
+        position: absolute;
+        bottom: 14px;
+        left: 24px;
+        z-index: 6;
+        display: none;
+        flex-direction: column;
+        gap: 3px;
+        max-width: 60%;
+        padding: 5px 8px 6px;
+        border-radius: 2px;
+        background: var(--img-chip-bg);
+        color: var(--img-chip-text);
+        pointer-events: none;
+      }
+
+      .stage.mode-single .single-info {
+        display: flex;
+      }
+
+      .single-info .ab-badge {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      /* side-by-side view */
+      .side-view {
+        position: absolute;
+        inset: 0;
+        display: flex;
+      }
+
+      .side-pane {
+        position: relative;
+        flex: 1 1 50%;
+        min-width: 0;
+        overflow: hidden;
+        background: var(--canvas);
+      }
+
+      .side-pane + .side-pane {
+        border-left: 2px solid var(--accent-line);
+      }
+
+      .side-pane img {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        transform-origin: center center;
+        will-change: transform;
+        -webkit-user-drag: none;
+      }
+
+      .pane-label {
+        position: absolute;
+        top: 12px;
+        left: 14px;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        pointer-events: none;
+      }
+
+      .pane-label .ab-badge {
+        width: 22px;
+        height: 22px;
+      }
+
+      .side-pane.is-a .pane-label .ab-badge {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .side-pane.is-b .pane-label .ab-badge {
+        border: 1px solid rgba(255, 255, 255, 0.32);
+        background: var(--img-chip-bg);
+        color: #fff;
+      }
+
+      .pane-label-text {
+        padding: 4px 7px;
+        border-radius: 2px;
+        background: var(--img-chip-bg);
+        color: var(--img-chip-text);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+      }
+
+      .pane-info {
+        position: absolute;
+        bottom: 12px;
+        left: 14px;
+        z-index: 6;
+        max-width: calc(100% - 28px);
+        padding: 5px 8px 6px;
+        border-radius: 2px;
+        background: var(--img-chip-bg);
+        color: var(--img-chip-text);
+        pointer-events: none;
+      }
+
+      .pane-info .ab-meta {
+        white-space: normal;
+      }
+
+      /* divider overlays */
+      .divider-line {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 5;
+        width: 2px;
+        height: 1600px;
+        background: var(--accent-line);
+        transform-origin: 50% 50%;
+        pointer-events: none;
+      }
+
+      .divider-readout {
+        position: absolute;
+        z-index: 8;
+        padding: 4px 6px;
+        border-radius: 2px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: 0.02em;
+        pointer-events: none;
+        transform: translate(-50%, -50%);
+        transition:
+          left 70ms linear,
+          top 70ms linear;
+      }
+
+      .divider-arc {
+        position: absolute;
+        z-index: 7;
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border: 1px solid var(--accent-line);
+        border-radius: 50%;
+        background: var(--canvas);
+        color: var(--accent-line);
+        cursor: grab;
+        transition: background-color 120ms ease, color 120ms ease;
+      }
+
+      .divider-arc:hover {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .divider-arc:active {
+        cursor: grabbing;
+      }
+
+      .divider-arc svg {
+        width: 12px;
+        height: 12px;
+      }
+
+      .divider-arc.is-bottom svg {
+        transform: rotate(180deg);
+      }
+
+      .divider-handle {
+        position: absolute;
+        z-index: 8;
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border: 1px solid var(--accent-line);
+        border-radius: 2px;
+        background: var(--canvas);
+        color: var(--accent-line);
+        cursor: ew-resize;
+        transition:
+          background-color 120ms ease,
+          color 120ms ease,
+          transform 120ms ease,
+          box-shadow 120ms ease;
+      }
+
+      .divider-handle:hover {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .divider-handle svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .stage.is-dragging .divider-handle {
+        background: var(--accent);
+        color: var(--accent-ink);
+        transform: translate(-50%, -50%) scale(0.94);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+      }
+
+      .stage.is-rotating .divider-arc {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .stage.is-dragging .divider-readout,
+      .stage.is-rotating .divider-readout,
+      .stage.is-dragging .ruler-cursor,
+      .stage.is-rotating .ruler-cursor {
+        transition: none;
+      }
+
+      /* multi grid */
+      .multi-grid {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: auto;
+        align-content: start;
+        gap: 2px;
+        padding: 2px;
+        overflow-y: auto;
+        background: var(--canvas);
+        cursor: default;
+        scrollbar-width: thin;
+      }
+
+      .stage.mode-multi:not(.is-empty) .multi-grid {
+        display: grid;
+      }
+
+      .multi-item {
+        position: relative;
+        display: block;
+        min-width: 0;
+        padding: 0;
+        overflow: hidden;
+        background: var(--surface-2);
+        cursor: pointer;
+      }
+
+      .multi-item img {
+        display: block;
+        width: 100%;
+        height: auto;
+        object-fit: contain;
+        transform: var(--grid-transform, none);
+        transform-origin: center center;
+      }
+
+      .multi-item .multi-name {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 6px 8px;
+        overflow: hidden;
+        background: var(--img-chip-bg);
+        color: var(--img-chip-text);
+        text-align: left;
+      }
+
+      .multi-name .mn-title {
+        overflow: hidden;
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 12px;
+        line-height: 1.3;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .multi-name .mn-meta {
+        overflow: hidden;
+        color: rgba(244, 245, 246, 0.75);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 10.5px;
+        line-height: 1.3;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .multi-item:hover .multi-name {
+        background: rgba(8, 8, 10, 0.84);
+      }
+
+      .multi-item.is-selected {
+        outline: 1px solid var(--accent-line);
+        outline-offset: -1px;
+      }
+
+      /* empty state */
+      .empty-state {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: var(--canvas);
+        text-align: center;
+      }
+
+      .stage.is-empty .empty-state {
+        display: flex;
+      }
+
+      .empty-state svg {
+        width: 34px;
+        height: 34px;
+        color: var(--subtle);
+      }
+
+      .empty-title {
+        margin: 4px 0 0;
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .empty-sub {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+
+      .empty-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      /* ---------- Filmstrip ---------- */
+      .filmstrip {
+        position: relative;
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        height: 86px;
+        container-type: inline-size;
+        overflow: hidden;
+        background: var(--chrome);
+        border-top: 1px solid var(--line);
+        transition: height 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .main.film-closed .filmstrip {
+        height: 32px;
+      }
+
+      .film-row {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        height: 86px;
+        padding: 0 8px 0 16px;
+      }
+
+      .main.film-closed .film-row {
+        display: none;
+      }
+
+      .film-index {
+        display: flex;
+        flex: none;
+        align-items: baseline;
+        gap: 4px;
+        width: 62px;
+        padding-right: 10px;
+      }
+
+      .film-index .current {
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .film-index .total {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .thumbs {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        height: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .thumbs::-webkit-scrollbar {
+        display: none;
+      }
+
+      .thumb {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        gap: 6px;
+        width: 98px;
+        text-align: left;
+      }
+
+      .thumb[draggable="true"] {
+        -webkit-user-drag: element;
+      }
+
+      .thumb.drop-before {
+        box-shadow: -3px 0 0 var(--accent-line);
+      }
+
+      .thumb.drop-after {
+        box-shadow: 3px 0 0 var(--accent-line);
+      }
+
+      .thumb-frame {
+        position: relative;
+        display: block;
+        width: 98px;
+        height: 54px;
+        border-radius: 2px;
+        background: var(--surface-2);
+        outline: 1px solid transparent;
+        outline-offset: 2px;
+        transition: outline-color 140ms ease;
+      }
+
+      .thumb:hover .thumb-frame {
+        outline-color: var(--line-strong);
+      }
+
+      .thumb.is-selected .thumb-frame {
+        outline-color: transparent;
+      }
+
+      .thumb-frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: 2px;
+        object-fit: cover;
+        pointer-events: none;
+      }
+
+      .thumb-role {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        display: grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 2px;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .thumb-role.is-a {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .thumb-role.is-b {
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: rgba(8, 8, 10, 0.62);
+        color: #fff;
+      }
+
+      .thumb-name {
+        overflow: hidden;
+        color: var(--subtle);
+        font-size: 12px;
+        line-height: 1.3;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .thumb.is-selected .thumb-name {
+        color: var(--text);
+      }
+
+      .film-cursor {
+        position: absolute;
+        z-index: 4;
+        border: 1px solid var(--accent-line);
+        border-radius: 2px;
+        pointer-events: none;
+        transition:
+          left 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+          top 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+          width 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+          height 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .film-cursor::before,
+      .film-cursor::after {
+        content: "";
+        position: absolute;
+        width: 5px;
+        height: 5px;
+        border: 1px solid var(--accent-line);
+        background: var(--chrome);
+      }
+
+      .film-cursor::before {
+        top: -3px;
+        left: -3px;
+      }
+
+      .film-cursor::after {
+        right: -3px;
+        bottom: -3px;
+      }
+
+      .film-hint {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: right;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      @container (max-width: 960px) {
+        .film-hint {
+          display: none;
+        }
+      }
+
+      .film-tools {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 2px;
+        padding-left: 6px;
+        border-left: 1px solid var(--line);
+      }
+
+      .film-collapsed {
+        display: none;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: 32px;
+        padding: 0 12px 0 16px;
+      }
+
+      .main.film-closed .film-collapsed {
+        display: flex;
+      }
+
+      .film-expand-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 24px;
+        padding: 0 6px;
+        border-radius: 2px;
+        color: var(--muted);
+        font-size: 12px;
+        transition: color 120ms ease, background-color 120ms ease;
+      }
+
+      .film-expand-btn:hover {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .film-expand-btn svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .film-collapsed-count {
+        color: var(--muted);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+      }
+
+      /* ---------- Inspector ---------- */
+      .inspector {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        width: 252px;
+        min-height: 0;
+        overflow: hidden;
+        background: var(--chrome);
+        border-left: 1px solid var(--line);
+        transition:
+          width 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+          opacity 180ms ease,
+          border-color 180ms ease;
+      }
+
+      .app.insp-collapsed .inspector {
+        width: 0;
+        border-left-color: transparent;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .insp-clip {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        width: 252px;
+        height: 100%;
+        min-height: 0;
+      }
+
+      .insp-head {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        height: 38px;
+        padding: 0 6px 0 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .insp-head h2 {
+        margin: 0;
+        overflow: hidden;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .insp-head-actions {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 1px;
+      }
+
+      .insp-head .icon-btn {
+        width: 26px;
+        height: 26px;
+      }
+
+      .insp-head .icon-btn svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .insp-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+
+      .insp-section {
+        padding: 12px 14px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .insp-section:last-child {
+        border-bottom: 0;
+      }
+
+      .insp-title {
+        margin: 0 0 6px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+      }
+
+      .file-row {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr) auto;
+        column-gap: 7px;
+        align-items: center;
+        padding: 6px 0;
+      }
+
+      .file-row + .file-row {
+        border-top: 1px solid var(--line);
+      }
+
+      .file-row.no-badge {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      .file-badge {
+        display: grid;
+        grid-row: 1 / span 2;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 2px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1;
+      }
+
+      .file-badge.is-a {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .file-badge.is-b {
+        border: 1px solid var(--line-strong);
+        color: var(--text);
+      }
+
+      .file-name {
+        grid-column: 2;
+        overflow: hidden;
+        font-size: 12.5px;
+        line-height: 1.35;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .file-row.no-badge .file-name {
+        grid-column: 1;
+      }
+
+      .file-meta {
+        grid-column: 2;
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 11.5px;
+        line-height: 1.4;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .file-row.no-badge .file-meta {
+        grid-column: 1;
+      }
+
+      .file-size {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: right;
+      }
+
+      .file-row.no-badge .file-size {
+        grid-column: 2;
+      }
+
+      .kv {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 29px;
+        font-size: 12.5px;
+      }
+
+      .kv + .kv {
+        border-top: 1px solid var(--line);
+      }
+
+      .kv dt {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .kv dd {
+        margin: 0;
+        color: var(--text);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      dl {
+        margin: 0;
+      }
+
+      .insp-foot {
+        flex: none;
+        padding: 10px 14px 11px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.7;
+      }
+
+      .insp-foot kbd,
+      .dialog kbd,
+      .help-kbd {
+        display: inline-block;
+        min-width: 18px;
+        padding: 0 4px;
+        border: 1px solid var(--line-strong);
+        border-radius: 2px;
+        color: var(--muted);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 10.5px;
+        line-height: 16px;
+        text-align: center;
+      }
+
+      .insp-reopen {
+        position: absolute;
+        top: 46%;
+        right: 0;
+        z-index: 20;
+        display: none;
+        place-items: center;
+        width: 20px;
+        height: 58px;
+        border: 1px solid var(--line-strong);
+        border-right: 0;
+        border-radius: 2px 0 0 2px;
+        background: var(--chrome);
+        color: var(--muted);
+        transform: translateY(-50%);
+        transition: color 120ms ease, background-color 120ms ease;
+      }
+
+      .insp-reopen:hover {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .app.insp-collapsed .insp-reopen {
+        display: grid;
+      }
+
+      .insp-reopen svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      /* ---------- Status bar ---------- */
+      .statusbar {
+        position: relative;
+        z-index: 12;
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: 26px;
+        padding: 0 16px;
+        background: var(--chrome);
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .status-group {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .statusbar .sep {
+        width: 1px;
+        height: 10px;
+        background: var(--line-strong);
+      }
+
+      .statusbar .num {
+        color: var(--muted);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .statusbar .mode {
+        color: var(--text);
+      }
+
+      /* ---------- Toast ---------- */
+      .toast {
+        position: absolute;
+        bottom: 44px;
+        left: 50%;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 240px;
+        max-width: 440px;
+        padding: 9px 13px 10px;
+        overflow: hidden;
+        border: 1px solid var(--line-strong);
+        border-radius: 2px;
+        background: var(--chrome);
+        color: var(--text);
+        opacity: 0;
+        pointer-events: none;
+        transform: translate(-50%, 8px);
+        transition:
+          opacity 180ms ease,
+          transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .toast.is-on {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translate(-50%, 0);
+      }
+
+      .toast-dot {
+        flex: none;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      .toast-text {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .toast-text strong {
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+
+      .toast-text span {
+        overflow: hidden;
+        color: var(--muted);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11px;
+        line-height: 1.3;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .toast-bar {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 1px;
+        background: var(--accent);
+        transform-origin: left center;
+      }
+
+      /* ---------- Dialogs ---------- */
+      .dialog {
+        width: 560px;
+        max-width: calc(100vw - 48px);
+        max-height: calc(100vh - 64px);
+        padding: 0;
+        border: 1px solid var(--line-strong);
+        border-radius: 3px;
+        background: var(--chrome);
+        color: var(--text);
+        box-shadow: var(--menu-shadow);
+      }
+
+      .dialog.wide {
+        width: 640px;
+      }
+
+      .dialog.narrow {
+        width: 420px;
+      }
+
+      .dialog[open] {
+        display: flex;
+        flex-direction: column;
+        animation: dialog-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .dialog::backdrop {
+        background: var(--backdrop);
+      }
+
+      @keyframes dialog-in {
+        from {
+          opacity: 0;
+          transform: translateY(6px) scale(0.985);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .dialog-head {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        height: 44px;
+        padding: 0 8px 0 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .dialog-head h2 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .dialog-body {
+        flex: 1;
+        min-height: 0;
+        padding: 14px 18px 18px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+
+      .dialog-foot {
+        display: flex;
+        flex: none;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 12px 18px;
+        border-top: 1px solid var(--line);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 28px;
+        padding: 0 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 2px;
+        color: var(--text);
+        font-size: 12.5px;
+        transition: background-color 120ms ease, opacity 120ms ease, transform 120ms ease;
+      }
+
+      .btn:hover {
+        background: var(--surface-2);
+      }
+
+      .btn:active {
+        transform: scale(0.97);
+      }
+
+      .btn.primary {
+        border-color: var(--text);
+        background: var(--text);
+        color: var(--bg);
+        font-weight: 600;
+      }
+
+      .btn.primary:hover {
+        opacity: 0.9;
+      }
+
+      .btn.danger {
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+
+      .btn.danger:hover {
+        background: color-mix(in srgb, var(--danger) 14%, transparent);
+      }
+
+      .dialog p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12.5px;
+        line-height: 1.7;
+      }
+
+      .dialog-section + .dialog-section {
+        margin-top: 16px;
+      }
+
+      .dialog-section h3 {
+        margin: 0 0 7px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 500;
+      }
+
+      .set-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        min-height: 40px;
+        border-top: 1px solid var(--line);
+        font-size: 12.5px;
+      }
+
+      .set-row:last-child {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .switch {
+        position: relative;
+        flex: none;
+        width: 34px;
+        height: 18px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        background: var(--surface-2);
+        transition: background-color 140ms ease, border-color 140ms ease;
+      }
+
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--muted);
+        transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms ease;
+      }
+
+      .switch[aria-checked="true"] {
+        border-color: var(--accent-line);
+        background: var(--accent);
+      }
+
+      .switch[aria-checked="true"]::after {
+        background: var(--accent-ink);
+        transform: translateX(16px);
+      }
+
+      .shortcut-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 22px;
+      }
+
+      .shortcut-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 28px;
+        padding: 5px 0;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .shortcut-row .keys {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 3px;
+        white-space: nowrap;
+      }
+
+      .help-kbd {
+        color: var(--text);
+      }
+
+      .about-grid {
+        display: grid;
+        grid-template-columns: 84px minmax(0, 1fr);
+        gap: 0;
+        margin-top: 12px;
+        border-top: 1px solid var(--line);
+        font-size: 12.5px;
+      }
+
+      .about-grid dt,
+      .about-grid dd {
+        margin: 0;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .about-grid dt {
+        color: var(--muted);
+      }
+
+      .about-grid dd a {
+        color: var(--text);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .dialog-sub {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 11.5px;
+        line-height: 1.6;
+      }
+
+      .rename-input {
+        width: 100%;
+        height: 32px;
+        margin-top: 8px;
+        padding: 0 9px;
+        border: 1px solid var(--line-strong);
+        border-radius: 2px;
+        background: var(--bg);
+        color: var(--text);
+        font: inherit;
+        font-size: 13px;
+        outline: none;
+      }
+
+      .rename-input:focus {
+        border-color: var(--accent-line);
+      }
+
+      /* ---------- Context menu ---------- */
+      .ctx-menu {
+        position: fixed;
+        z-index: 60;
+        display: none;
+        min-width: 168px;
+        padding: 4px;
+        border: 1px solid var(--line-strong);
+        border-radius: 2px;
+        background: var(--chrome);
+        box-shadow: var(--menu-shadow);
+      }
+
+      .ctx-menu.is-open {
+        display: block;
+      }
+
+      .ctx-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 7px 9px;
+        border-radius: 2px;
+        color: var(--text);
+        font-size: 12.5px;
+        text-align: left;
+      }
+
+      .ctx-item:hover {
+        background: var(--surface-2);
+      }
+
+      .ctx-item.is-danger {
+        color: var(--danger);
+      }
+
+      .ctx-item svg {
+        width: 14px;
+        height: 14px;
+        color: var(--muted);
+      }
+
+      .ctx-sep {
+        height: 1px;
+        margin: 4px 0;
+        background: var(--line);
+      }
+
+      /* ---------- Theme transition ---------- */
+      .theming,
+      .theming * {
+        transition:
+          background-color 150ms ease,
+          border-color 150ms ease,
+          color 150ms ease,
+          outline-color 150ms ease !important;
+      }
+
+      /* ---------- Entry motion ---------- */
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      html.entry .topbar {
+        animation: rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+
+      html.entry .toolbar {
+        animation: rise 300ms 30ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+
+      html.entry .stage {
+        animation: rise 340ms 60ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+
+      html.entry .filmstrip,
+      html.entry .inspector {
+        animation: rise 300ms 110ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+
+      html.entry .statusbar {
+        animation: rise 300ms 150ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+
+      .reduce-motion *,
+      .reduce-motion *::before,
+      .reduce-motion *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="viewport">
+      <div class="app" id="app">
+        <header class="topbar">
+          <div class="brand">
+            <svg class="brand-mark" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="9" height="15" stroke="currentColor" stroke-width="1.2" />
+              <path d="M7.5 1.5h9v15h-9" stroke="currentColor" stroke-width="1.2" />
+              <path d="M9 1.5v15" stroke="currentColor" stroke-width="1.2" />
+            </svg>
+            <span class="brand-name">Image Compare</span>
+            <span class="brand-sep" aria-hidden="true"></span>
+            <span class="brand-set">pier-golden</span>
+            <span class="brand-count" id="setCount">7 张</span>
+          </div>
+
+          <nav class="views" role="tablist" aria-label="视图">
+            <button class="view" role="tab" aria-selected="false" data-mode="single" data-i18n-title="view.singleTip" title="单图 (1)">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                <rect x="2" y="2.5" width="12" height="11" />
+                <path d="M2 10l3.4-3.2 2.6 2.4 2-1.8L14 10.6" />
+                <circle cx="10.6" cy="5.4" r="1" />
+              </svg>
+              <span data-i18n="view.single">单图</span>
+            </button>
+            <button class="view is-active" role="tab" aria-selected="true" data-mode="compare" data-i18n-title="view.compareTip" title="A/B 对比 (2)">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                <rect x="2" y="2.5" width="12" height="11" />
+                <path d="M8 2.5v11" />
+              </svg>
+              <span data-i18n="view.compare">A/B 对比</span>
+            </button>
+            <button class="view" role="tab" aria-selected="false" data-mode="multi" data-i18n-title="view.gridTip" title="网格 (3)">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                <rect x="2" y="2.5" width="5" height="5" />
+                <rect x="9" y="2.5" width="5" height="5" />
+                <rect x="2" y="8.5" width="5" height="5" />
+                <rect x="9" y="8.5" width="5" height="5" />
+              </svg>
+              <span data-i18n="view.grid">网格</span>
+            </button>
+            <span class="view-underline" id="viewUnderline" aria-hidden="true"></span>
+          </nav>
+
+          <div class="actions">
+            <button class="primary-btn" id="importBtn" data-i18n-title="title.import" title="导入图片">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+                <path d="M8 11V2.5M5 5.5l3-3 3 3M2.5 12.5v1h11v-1" stroke-linecap="square" />
+              </svg>
+              <span data-i18n="import">导入</span>
+            </button>
+            <button class="icon-btn" id="libToggle" data-i18n-title="title.library" title="图库 (Ctrl+B)" aria-pressed="false">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                <rect x="2" y="2.5" width="12" height="11" />
+                <path d="M6 2.5v11" />
+              </svg>
+            </button>
+            <button class="icon-btn is-active" id="inspTopToggle" data-i18n-title="title.inspector" title="检查器 (Ctrl+Shift+B)" aria-pressed="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                <rect x="2" y="2.5" width="12" height="11" />
+                <path d="M10 2.5v11" />
+              </svg>
+            </button>
+            <button class="icon-btn" id="clearBtn" data-i18n-title="title.clear" title="清空图片">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                <path d="M2.5 4.5h11M6 4.5V2.5h4v2M4 4.5l.7 9h6.6l.7-9M6.5 7v3.8M9.5 7v3.8" stroke-linecap="square" />
+              </svg>
+            </button>
+            <button class="icon-btn" id="themeBtn" data-i18n-title="title.theme" title="切换明暗主题 (T)">
+              <svg class="icon-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                <circle cx="8" cy="8" r="3" />
+                <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke-linecap="square" />
+              </svg>
+              <svg class="icon-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                <path d="M13 9.6A5.4 5.4 0 0 1 6.4 3 5.5 5.5 0 1 0 13 9.6Z" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button class="text-btn" id="langBtn" data-i18n-title="title.language" title="切换语言 / Language">EN</button>
+            <button class="icon-btn" id="settingsBtn" data-i18n-title="title.settings" title="设置 (Ctrl+,)">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                <circle cx="8" cy="8" r="2.2" />
+                <path d="M8 1.6v1.7M8 12.7v1.7M1.6 8h1.7M12.7 8h1.7M3.5 3.5l1.2 1.2M11.3 11.3l1.2 1.2M12.5 3.5l-1.2 1.2M4.7 11.3l-1.2 1.2" stroke-linecap="square" />
+              </svg>
+            </button>
+            <button class="icon-btn" id="aboutBtn" data-i18n-title="title.about" title="关于 Image Compare">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" />
+                <path d="M8 7.2v4M8 4.8v.3" stroke-linecap="square" />
+              </svg>
+            </button>
+            <span class="vsep" aria-hidden="true"></span>
+            <button class="ghost-btn" id="exportBtn" data-i18n-title="title.export" title="导出当前 A/B 对比为 PNG (Ctrl+E)">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+                <path d="M8 2.5V11M5 8l3 3 3-3M2.5 13.5h11" stroke-linecap="square" />
+              </svg>
+              <span data-i18n="export">导出</span>
+            </button>
+            <input type="file" id="fileInput" accept="image/*" multiple hidden />
+          </div>
+        </header>
+
+        <div class="body">
+          <!-- Left library panel -->
+          <aside class="library" id="library" aria-hidden="true" data-i18n-aria="library">
+            <div class="lib-clip">
+              <div class="lib-head">
+                <h2 data-i18n="library">图库</h2>
+                <button class="icon-btn" id="libClose" data-i18n-title="title.close" title="关闭">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                    <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+                  </svg>
+                </button>
+              </div>
+              <div class="lib-search">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.2" />
+                  <path d="M10.2 10.2L14 14" />
+                </svg>
+                <input type="search" id="libSearch" data-i18n-placeholder="lib.search" placeholder="搜索文件名…" autocomplete="off" />
+              </div>
+              <div class="lib-list" id="libList"></div>
+              <div class="lib-foot" id="libFoot"></div>
+            </div>
+          </aside>
+
+          <div class="main" id="main">
+            <!-- Viewer toolbar -->
+            <div class="toolbar mode-compare" id="toolbar">
+              <div class="tb-left">
+                <span class="tb-mode tb-mode-single">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                    <rect x="2" y="2.5" width="12" height="11" />
+                    <path d="M2 10l3.4-3.2 2.6 2.4 2-1.8L14 10.6" />
+                    <circle cx="10.6" cy="5.4" r="1" />
+                  </svg>
+                  <span data-i18n="tb.single">单图视图</span>
+                </span>
+                <span class="tb-mode tb-mode-grid">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                    <rect x="2" y="2.5" width="5" height="5" />
+                    <rect x="9" y="2.5" width="5" height="5" />
+                    <rect x="2" y="8.5" width="5" height="5" />
+                    <rect x="9" y="8.5" width="5" height="5" />
+                  </svg>
+                  <span data-i18n="tb.grid">多图网格</span>
+                </span>
+
+                <div class="cmp-controls" id="cmpControls">
+                  <div class="seg" role="group" data-i18n-aria="tb.compareType" aria-label="对比方式">
+                    <button class="seg-btn" data-cmp="side" data-i18n-title="tb.sideTip" title="左右对比 (V)" aria-pressed="false">
+                      <span data-i18n="tb.side">左右对比</span>
+                    </button>
+                    <button class="seg-btn is-active" data-cmp="overlay" data-i18n-title="tb.overlayTip" title="重叠对比 (V)" aria-pressed="true">
+                      <span data-i18n="tb.overlay">重叠对比</span>
+                    </button>
+                  </div>
+                  <span class="vsep" aria-hidden="true"></span>
+                  <span class="tb-label" data-i18n="tb.target">操作对象</span>
+                  <div class="seg" role="group" data-i18n-aria="tb.target" aria-label="操作对象">
+                    <button class="seg-btn is-active" data-op="sync" data-i18n-title="tb.syncTip" title="同步调整 A 和 B" aria-pressed="true">
+                      <span data-i18n="tb.sync">同步</span>
+                    </button>
+                    <button class="seg-btn" data-op="a" data-i18n-title="tb.aTip" title="只调整 A" aria-pressed="false">
+                      <span data-i18n="tb.a">调整 A</span>
+                    </button>
+                    <button class="seg-btn" data-op="b" data-i18n-title="tb.bTip" title="只调整 B" aria-pressed="false">
+                      <span data-i18n="tb.b">调整 B</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tb-right">
+                <div class="zoom" role="group" aria-label="缩放">
+                  <button id="zoomOut" data-i18n-title="title.zoomOut" title="缩小 (− / Ctrl+Q)" aria-label="缩小">−</button>
+                  <button class="zoom-value" id="zoomValue" data-i18n-title="title.resetCurrent" title="复位当前变换 (0)">100% · 0°</button>
+                  <button id="zoomIn" data-i18n-title="title.zoomIn" title="放大 (+ / Ctrl+E)" aria-label="放大">+</button>
+                </div>
+                <button class="tb-btn is-on" id="infoToggle" data-i18n-title="title.info" title="显示 / 隐藏图片信息 (Tab)" aria-pressed="true">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                    <path d="M1.5 8s2.5-4 6.5-4 6.5 4 6.5 4-2.5 4-6.5 4S1.5 8 1.5 8Z" />
+                    <circle cx="8" cy="8" r="1.8" />
+                  </svg>
+                  <span data-i18n="tb.info">图片信息</span>
+                </button>
+                <button class="tb-btn" id="fitBtn" data-i18n-title="title.fit" title="适应窗口，保留旋转和镜像 (F)">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                    <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" stroke-linecap="square" />
+                  </svg>
+                  <span data-i18n="tb.fit">适应窗口</span>
+                </button>
+                <button class="tb-btn" id="resetBtn" data-i18n-title="title.reset" title="复位当前变换：缩放、位置、旋转、镜像 (0)">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                    <path d="M13 8a5 5 0 1 1-1.5-3.6" />
+                    <path d="M13 2.5v3h-3" stroke-linecap="square" />
+                  </svg>
+                  <span data-i18n="tb.reset">复位</span>
+                </button>
+                <button class="tb-btn" id="flipHBtn" data-i18n-title="title.flipH" title="水平镜像 (D)" aria-pressed="false">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                    <path d="M8 1.5v13M6.2 5.2L2.5 8l3.7 2.8zM9.8 5.2L13.5 8l-3.7 2.8z" stroke-linejoin="round" />
+                  </svg>
+                  <span data-i18n="tb.flipH">水平</span>
+                </button>
+                <button class="tb-btn" id="flipVBtn" data-i18n-title="title.flipV" title="垂直镜像 (Ctrl+D)" aria-pressed="false">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                    <path d="M1.5 8h13M5.2 6.2L8 2.5l2.8 3.7zM5.2 9.8L8 13.5l2.8-3.7z" stroke-linejoin="round" />
+                  </svg>
+                  <span data-i18n="tb.flipV">垂直</span>
+                </button>
+                <button class="tb-btn" id="rotCcwBtn" data-i18n-title="title.rotCCW" title="逆时针旋转 90° (Alt+R)">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                    <path d="M3 6.5A5.2 5.2 0 1 1 3.5 10" />
+                    <path d="M3 2.5v4h4" stroke-linecap="square" />
+                  </svg>
+                  <span>−90°</span>
+                </button>
+                <button class="tb-btn" id="rotCwBtn" data-i18n-title="title.rotCW" title="顺时针旋转 90° (R / Shift+R 45° / Ctrl+R 180°)">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                    <path d="M13 6.5A5.2 5.2 0 0 0 12.5 10" />
+                    <path d="M13 2.5v4H9" stroke-linecap="square" />
+                  </svg>
+                  <span>90°</span>
+                </button>
+                <button class="tb-btn" id="resetAllBtn" data-i18n-title="title.resetAll" title="全部复位：A/B 变换与分隔线 (Ctrl+M)">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                    <path d="M4 5.5h7.5M9.5 3.5l2 2-2 2M12 10.5H4.5M6.5 8.5l-2 2 2 2" stroke-linecap="square" />
+                  </svg>
+                  <span data-i18n="tb.resetAll">全部复位</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Canvas -->
+            <main class="stage mode-compare cmp-overlay" id="stage">
+              <div class="ruler" aria-hidden="true">
+                <span class="tick" style="left: 2px">0</span>
+                <span class="tick" style="left: 25%">25</span>
+                <span class="tick" style="left: 50%">50</span>
+                <span class="tick" style="left: 75%">75</span>
+                <span class="tick last" style="left: calc(100% - 2px)">100</span>
+                <span class="ruler-cursor" id="rulerCursor"></span>
+              </div>
+
+              <div class="stage-inner" id="stageInner">
+                <div class="overlay-view" id="overlayView">
+                  <div class="layer layer-b" id="layerB">
+                    <img id="imgB" src="" alt="" draggable="false" />
+                  </div>
+                  <div class="layer layer-a" id="layerA">
+                    <img id="imgA" src="" alt="" draggable="false" />
+                  </div>
+
+                  <div class="ab-card ab-card-a" id="cardA">
+                    <div class="ab-card-top">
+                      <span class="ab-badge">A</span>
+                      <span class="ab-name" id="labelAFile">pier-golden@2x.jpg</span>
+                    </div>
+                    <span class="ab-meta" id="labelAMeta"></span>
+                  </div>
+                  <div class="ab-card ab-card-b" id="cardB">
+                    <div class="ab-card-top">
+                      <span class="ab-badge">B</span>
+                      <span class="ab-name" id="labelBFile">pier-golden-v2@2x.jpg</span>
+                    </div>
+                    <span class="ab-meta" id="labelBMeta"></span>
+                  </div>
+
+                  <div class="divider-line" id="dividerLine" aria-hidden="true"></div>
+                  <button class="divider-arc" id="arcTop" data-i18n-title="title.arc" title="拖动旋转分隔线（Shift 微调）" aria-label="拖动旋转分隔线（上端）">
+                    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                      <path d="M2.5 8.5a4.6 4.6 0 0 1 8-3" />
+                      <path d="M10.5 2.6v3h-3" />
+                    </svg>
+                  </button>
+                  <button class="divider-arc is-bottom" id="arcBottom" data-i18n-title="title.arc" title="拖动旋转分隔线（Shift 微调）" aria-label="拖动旋转分隔线（下端）">
+                    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                      <path d="M2.5 8.5a4.6 4.6 0 0 1 8-3" />
+                      <path d="M10.5 2.6v3h-3" />
+                    </svg>
+                  </button>
+                  <button class="divider-handle" id="dividerHandle" data-i18n-title="title.handle" title="拖动水平移动分隔 · Shift 拖动垂直移动" aria-label="分隔手柄">
+                    <svg viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                      <path d="M5.5 2.5L1.5 7.5l4 5M9.5 2.5l4 5-4 5" stroke-linecap="square" />
+                    </svg>
+                  </button>
+                  <div class="divider-readout mono" id="readout" aria-hidden="true">50.0%</div>
+                </div>
+
+                <div class="side-view" id="sideView">
+                  <div class="side-pane is-a">
+                    <div class="pane-label">
+                      <span class="ab-badge">A</span>
+                      <span class="pane-label-text" id="sideNameA">pier-golden@2x.jpg</span>
+                    </div>
+                    <img id="imgSideA" src="" alt="" draggable="false" />
+                    <div class="pane-info">
+                      <span class="ab-meta" id="sideMetaA"></span>
+                    </div>
+                  </div>
+                  <div class="side-pane is-b">
+                    <div class="pane-label">
+                      <span class="ab-badge">B</span>
+                      <span class="pane-label-text" id="sideNameB">pier-golden-v2@2x.jpg</span>
+                    </div>
+                    <img id="imgSideB" src="" alt="" draggable="false" />
+                    <div class="pane-info">
+                      <span class="ab-meta" id="sideMetaB"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="single-info" id="singleInfo">
+                  <div class="ab-card-top">
+                    <span class="ab-badge" id="singleBadge">图</span>
+                    <span class="ab-name" id="singleName"></span>
+                  </div>
+                  <span class="ab-meta" id="singleMeta"></span>
+                </div>
+
+                <div class="multi-grid" id="multiGrid"></div>
+
+                <div class="empty-state" id="emptyState">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true">
+                    <rect x="2" y="2.5" width="12" height="11" />
+                    <path d="M2 10l3.4-3.2 2.6 2.4 2-1.8L14 10.6" />
+                    <circle cx="10.6" cy="5.4" r="1" />
+                  </svg>
+                  <h2 class="empty-title" data-i18n="empty.title">还没有图片</h2>
+                  <p class="empty-sub" data-i18n="empty.sub">导入图片，开始 A/B 对比</p>
+                  <div class="empty-actions">
+                    <button class="primary-btn" id="emptyImportBtn" data-i18n="empty.import">导入图片</button>
+                    <button class="ghost-btn" id="restoreBtn" data-i18n="empty.restore">恢复示例图集</button>
+                  </div>
+                </div>
+              </div>
+            </main>
+
+            <!-- Filmstrip -->
+            <footer class="filmstrip" id="filmstrip" aria-label="胶片条">
+              <div class="film-row">
+                <div class="film-index mono">
+                  <span class="current" id="filmCurrent">02</span>
+                  <span class="total" id="filmTotal">/ 07</span>
+                </div>
+                <div class="thumbs" id="thumbs"></div>
+                <span class="film-cursor" id="filmCursor" aria-hidden="true"></span>
+                <span class="film-hint" id="filmHint">点击设为 B · Shift 点击设为 A</span>
+                <div class="film-tools">
+                  <button class="icon-btn" id="filmLibBtn" data-i18n-title="title.library" title="图库 (Ctrl+B)">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                      <path d="M3 4h10M3 8h10M3 12h10M5.5 2.5v3M10.5 6.5v3M6.5 10.5v3" stroke-linecap="square" />
+                    </svg>
+                  </button>
+                  <button class="icon-btn" id="filmCollapseBtn" data-i18n-title="title.collapseFilm" title="收起胶片条 (Space)">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                      <path d="M3.5 6l4.5 4.5L12.5 6" stroke-linecap="square" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="film-collapsed">
+                <button class="film-expand-btn" id="filmExpandBtn" data-i18n-title="title.expandFilm" title="展开胶片条 (Space)">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                    <path d="M3.5 10L8 5.5l4.5 4.5" stroke-linecap="square" />
+                  </svg>
+                  <span data-i18n="film.expand">展开胶片条</span>
+                </button>
+                <span class="film-collapsed-count" id="filmCollapsedCount"></span>
+              </div>
+            </footer>
+          </div>
+
+          <!-- Inspector -->
+          <aside class="inspector" id="inspector" data-i18n-aria="inspector" aria-label="检查器">
+            <div class="insp-clip">
+              <div class="insp-head">
+                <h2 id="inspTitle">A/B 对比</h2>
+                <div class="insp-head-actions">
+                  <button class="icon-btn" id="inspDeleteBtn" data-i18n-title="title.deleteImage" title="删除当前图片">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                      <path d="M2.5 4.5h11M6 4.5V2.5h4v2M4 4.5l.7 9h6.6l.7-9M6.5 7v3.8M9.5 7v3.8" stroke-linecap="square" />
+                    </svg>
+                  </button>
+                  <button class="icon-btn" id="inspCloseBtn" data-i18n-title="title.closeInspector" title="关闭检查器 (Ctrl+Shift+B)">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                      <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="insp-body" id="inspBody"></div>
+              <div class="insp-foot">
+                <kbd>Tab</kbd> 图片信息 · <kbd>Space</kbd> 胶片条 · <kbd>?</kbd> 快捷键
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <button class="insp-reopen" id="inspReopen" data-i18n-title="title.openInspector" title="展开检查器 (Ctrl+Shift+B)" aria-label="展开检查器">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+            <path d="M10 3.5L5.5 8 10 12.5" stroke-linecap="square" />
+          </svg>
+        </button>
+
+        <footer class="statusbar">
+          <div class="status-group">
+            <span class="num" id="statusCount">7 张</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span class="num" id="statusSize">1.7 MB</span>
+          </div>
+          <div class="status-group">
+            <span class="mode" id="statusMode">A/B 对比</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span class="num" id="statusZoom">—</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span class="num" id="statusDims">2400 × 1500 · 3:2</span>
+          </div>
+        </footer>
+
+        <div class="toast" id="toast" role="status" aria-live="polite">
+          <span class="toast-dot" aria-hidden="true"></span>
+          <span class="toast-text">
+            <strong id="toastTitle"></strong>
+            <span id="toastSub"></span>
+          </span>
+          <span class="toast-bar" id="toastBar" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Context menu -->
+    <div class="ctx-menu" id="ctxMenu" role="menu" aria-label="图片操作">
+      <button class="ctx-item" data-ctx="setA" role="menuitem">
+        <span class="ab-badge" style="width: 14px; height: 14px; font-size: 9px; background: var(--accent); color: var(--accent-ink)">A</span>
+        <span data-i18n="ctx.setA">设为 A 参照</span>
+      </button>
+      <button class="ctx-item" data-ctx="setB" role="menuitem">
+        <span class="ab-badge" style="width: 14px; height: 14px; font-size: 9px; border: 1px solid var(--line-strong)">B</span>
+        <span data-i18n="ctx.setB">设为 B 当前</span>
+      </button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item" data-ctx="rename" role="menuitem">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+          <path d="M10.8 2.8l2.4 2.4-7.6 7.6H3.2v-2.4z" stroke-linejoin="round" />
+        </svg>
+        <span data-i18n="ctx.rename">重命名…</span>
+      </button>
+      <button class="ctx-item is-danger" data-ctx="delete" role="menuitem">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+          <path d="M2.5 4.5h11M6 4.5V2.5h4v2M4 4.5l.7 9h6.6l.7-9" stroke-linecap="square" />
+        </svg>
+        <span data-i18n="ctx.delete">删除图片</span>
+      </button>
+    </div>
+
+    <!-- Help dialog -->
+    <dialog class="dialog wide" id="helpDialog" aria-label="快捷键">
+      <div class="dialog-head">
+        <h2 data-i18n="help.title">快捷键与操作</h2>
+        <button class="icon-btn" data-close="helpDialog" data-i18n-title="title.close" title="关闭">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+            <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+          </svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <div class="shortcut-grid" id="helpGrid"></div>
+      </div>
+    </dialog>
+
+    <!-- Settings dialog -->
+    <dialog class="dialog" id="settingsDialog" aria-label="设置">
+      <div class="dialog-head">
+        <h2 data-i18n="settings.title">设置</h2>
+        <button class="icon-btn" data-close="settingsDialog" data-i18n-title="title.close" title="关闭">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+            <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+          </svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <section class="dialog-section">
+          <h3 data-i18n="settings.appearance">外观</h3>
+          <div class="set-row">
+            <span data-i18n="settings.theme">主题</span>
+            <div class="seg" id="setThemeSeg" role="group" aria-label="主题">
+              <button class="seg-btn" data-theme-pref="dark" data-i18n="theme.dark">深色</button>
+              <button class="seg-btn" data-theme-pref="light" data-i18n="theme.light">浅色</button>
+              <button class="seg-btn" data-theme-pref="system" data-i18n="theme.system">跟随系统</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span data-i18n="settings.motion">动效</span>
+            <button class="switch" id="setMotionBtn" role="switch" aria-checked="true" data-i18n-aria="settings.motion" aria-label="动效"></button>
+          </div>
+          <div class="set-row">
+            <span data-i18n="settings.language">语言</span>
+            <div class="seg" id="setLangSeg" role="group" aria-label="语言">
+              <button class="seg-btn" data-lang="zh">中文</button>
+              <button class="seg-btn" data-lang="en">English</button>
+            </div>
+          </div>
+        </section>
+        <section class="dialog-section">
+          <h3 data-i18n="settings.shortcuts">快捷键</h3>
+          <div class="shortcut-grid" id="settingsGrid"></div>
+        </section>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn primary" data-close="settingsDialog" data-i18n="settings.done">完成</button>
+      </div>
+    </dialog>
+
+    <!-- About dialog -->
+    <dialog class="dialog narrow" id="aboutDialog" aria-label="关于">
+      <div class="dialog-head">
+        <h2 data-i18n="about.title">关于 Image Compare</h2>
+        <button class="icon-btn" data-close="aboutDialog" data-i18n-title="title.close" title="关闭">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+            <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+          </svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <p data-i18n="about.desc">桌面端图片对比工具：A/B 重叠与左右对比、多图网格、缩放旋转与对比图导出。</p>
+        <dl class="about-grid">
+          <dt data-i18n="about.version">版本</dt>
+          <dd class="mono">v1.3.0-team.11</dd>
+          <dt data-i18n="about.repo">项目仓库</dt>
+          <dd><a href="https://github.com/JiuZhang-9/image-compare" target="_blank" rel="noreferrer">github.com/JiuZhang-9/image-compare</a></dd>
+          <dt data-i18n="about.stack">技术栈</dt>
+          <dd>Electron · React · TypeScript · Vite</dd>
+        </dl>
+        <p class="dialog-sub" data-i18n="about.disclaimer">原型仅用于界面评审，所有数据保存在本机浏览器中。</p>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn" id="aboutUpdateBtn" data-i18n="about.update">检查更新</button>
+        <button class="btn primary" data-close="aboutDialog" data-i18n="dialog.close">关闭</button>
+      </div>
+    </dialog>
+
+    <!-- Clear confirm dialog -->
+    <dialog class="dialog narrow" id="clearDialog" aria-label="清空图片">
+      <div class="dialog-head">
+        <h2 data-i18n="clear.title">清空全部图片？</h2>
+        <button class="icon-btn" data-close="clearDialog" data-i18n-title="title.close" title="关闭">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+            <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+          </svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <p id="clearBody"></p>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn" data-close="clearDialog" data-i18n="dialog.cancel">取消</button>
+        <button class="btn danger" id="clearConfirmBtn" data-i18n="clear.confirm">清空</button>
+      </div>
+    </dialog>
+
+    <!-- Rename dialog -->
+    <dialog class="dialog narrow" id="renameDialog" aria-label="重命名">
+      <div class="dialog-head">
+        <h2 data-i18n="rename.title">重命名图片</h2>
+        <button class="icon-btn" data-close="renameDialog" data-i18n-title="title.close" title="关闭">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+            <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+          </svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <p data-i18n="rename.label">文件名</p>
+        <input class="rename-input" id="renameInput" type="text" autocomplete="off" />
+      </div>
+      <div class="dialog-foot">
+        <button class="btn" data-close="renameDialog" data-i18n="dialog.cancel">取消</button>
+        <button class="btn primary" id="renameSaveBtn" data-i18n="rename.save">保存</button>
+      </div>
+    </dialog>
+
+    <script src="assets/embedded-images.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        /* ============================================================
+           i18n
+           ============================================================ */
+        var I18N = {
+          zh: {
+            "import": "导入",
+            "export": "导出",
+            "library": "图库",
+            "inspector": "检查器",
+            "empty.title": "还没有图片",
+            "empty.sub": "导入图片，开始 A/B 对比",
+            "empty.import": "导入图片",
+            "empty.restore": "恢复示例图集",
+            "view.single": "单图",
+            "view.compare": "A/B 对比",
+            "view.grid": "网格",
+            "view.singleTip": "单图 (1)",
+            "view.compareTip": "A/B 对比 (2)",
+            "view.gridTip": "网格 (3)",
+            "title.import": "导入图片",
+            "title.library": "图库 (Ctrl+B)",
+            "title.inspector": "检查器 (Ctrl+Shift+B)",
+            "title.clear": "清空图片",
+            "title.theme": "切换明暗主题 (T)",
+            "title.language": "切换语言 / Language",
+            "title.settings": "设置 (Ctrl+,)",
+            "title.about": "关于 Image Compare",
+            "title.export": "导出当前 A/B 对比为 PNG (Ctrl+E)",
+            "title.close": "关闭",
+            "title.zoomOut": "缩小 (− / Ctrl+Q)",
+            "title.zoomIn": "放大 (+ / Ctrl+E)",
+            "title.resetCurrent": "复位当前变换 (0)",
+            "title.info": "显示 / 隐藏图片信息 (Tab)",
+            "title.fit": "适应窗口，保留旋转和镜像 (F)",
+            "title.reset": "复位当前变换：缩放、位置、旋转、镜像 (0)",
+            "title.flipH": "水平镜像 (D)",
+            "title.flipV": "垂直镜像 (Ctrl+D)",
+            "title.rotCCW": "逆时针旋转 90° (Alt+R)",
+            "title.rotCW": "顺时针旋转 90° (R / Shift+R 45° / Ctrl+R 180°)",
+            "title.resetAll": "全部复位：A/B 变换与分隔线 (Ctrl+M)",
+            "title.arc": "拖动旋转分隔线（Shift 微调）",
+            "title.handle": "拖动水平移动分隔 · Shift 拖动垂直移动",
+            "title.collapseFilm": "收起胶片条 (Space)",
+            "title.expandFilm": "展开胶片条 (Space)",
+            "title.deleteImage": "删除当前图片",
+            "title.closeInspector": "关闭检查器 (Ctrl+Shift+B)",
+            "title.openInspector": "展开检查器 (Ctrl+Shift+B)",
+            "tb.single": "单图视图",
+            "tb.grid": "多图网格",
+            "tb.compareType": "对比方式",
+            "tb.side": "左右对比",
+            "tb.overlay": "重叠对比",
+            "tb.sideTip": "左右对比 (V)",
+            "tb.overlayTip": "重叠对比 (V)",
+            "tb.target": "操作对象",
+            "tb.sync": "同步",
+            "tb.a": "调整 A",
+            "tb.b": "调整 B",
+            "tb.syncTip": "同步调整 A 和 B",
+            "tb.aTip": "只调整 A",
+            "tb.bTip": "只调整 B",
+            "tb.info": "图片信息",
+            "tb.fit": "适应窗口",
+            "tb.reset": "复位",
+            "tb.flipH": "水平",
+            "tb.flipV": "垂直",
+            "tb.resetAll": "全部复位",
+            "film.hint": "点击设为 B · Shift 点击设为 A",
+            "film.hintOther": "点击选择图片",
+            "film.expand": "展开胶片条",
+            "lib.search": "搜索文件名…",
+            "lib.empty": "没有匹配的图片",
+            "insp.compare": "A/B 对比",
+            "insp.image": "图片",
+            "insp.objects": "对比对象",
+            "insp.measure": "测量",
+            "insp.set": "图集",
+            "insp.split": "分割位置",
+            "insp.angle": "旋转角度",
+            "insp.zoom": "缩放",
+            "insp.rotation": "旋转",
+            "insp.canvas": "画布",
+            "insp.count": "图片数量",
+            "insp.total": "总大小",
+            "insp.current": "当前图片",
+            "insp.view": "当前视图",
+            "insp.viewCompare": "A/B 对比",
+            "insp.viewSingle": "单图",
+            "insp.viewMulti": "多图网格",
+            "status.compare": "A/B 对比",
+            "status.single": "单图",
+            "status.multi": "多图网格",
+            "toast.exported": "已导出 PNG",
+            "toast.cleared": "已清空图集",
+            "toast.restored": "已恢复示例图集",
+            "toast.renamed": "已重命名",
+            "toast.latest": "当前已是最新版本",
+            "toast.gif": "快速 GIF 导出在桌面版提供",
+            "toast.copied": "已复制",
+            "toast.nothingToUndo": "没有可撤销的复位",
+            "ctx.setA": "设为 A 参照",
+            "ctx.setB": "设为 B 当前",
+            "ctx.rename": "重命名…",
+            "ctx.delete": "删除图片",
+            "dialog.close": "关闭",
+            "dialog.cancel": "取消",
+            "settings.title": "设置",
+            "settings.appearance": "外观",
+            "settings.theme": "主题",
+            "settings.motion": "动效",
+            "settings.language": "语言",
+            "settings.shortcuts": "快捷键",
+            "settings.done": "完成",
+            "theme.dark": "深色",
+            "theme.light": "浅色",
+            "theme.system": "跟随系统",
+            "about.title": "关于 Image Compare",
+            "about.desc": "桌面端图片对比工具：A/B 重叠与左右对比、多图网格、缩放旋转与对比图导出。",
+            "about.version": "版本",
+            "about.repo": "项目仓库",
+            "about.stack": "技术栈",
+            "about.update": "检查更新",
+            "about.disclaimer": "原型仅用于界面评审，所有数据保存在本机浏览器中。",
+            "clear.title": "清空全部图片？",
+            "clear.body": "将从当前图集移除 {n} 张图片。原型里可用“恢复示例图集”找回。",
+            "clear.confirm": "清空",
+            "rename.title": "重命名图片",
+            "rename.label": "文件名",
+            "rename.save": "保存",
+            "help.title": "快捷键与操作"
+          },
+          en: {
+            "import": "Import",
+            "export": "Export",
+            "library": "Library",
+            "inspector": "Inspector",
+            "empty.title": "No images yet",
+            "empty.sub": "Import images to start comparing",
+            "empty.import": "Import images",
+            "empty.restore": "Restore sample set",
+            "view.single": "Single",
+            "view.compare": "A/B Compare",
+            "view.grid": "Grid",
+            "view.singleTip": "Single view (1)",
+            "view.compareTip": "A/B Compare (2)",
+            "view.gridTip": "Grid view (3)",
+            "title.import": "Import images",
+            "title.library": "Library (Ctrl+B)",
+            "title.inspector": "Inspector (Ctrl+Shift+B)",
+            "title.clear": "Clear images",
+            "title.theme": "Toggle theme (T)",
+            "title.language": "Switch language",
+            "title.settings": "Settings (Ctrl+,)",
+            "title.about": "About Image Compare",
+            "title.export": "Export current A/B comparison as PNG (Ctrl+E)",
+            "title.close": "Close",
+            "title.zoomOut": "Zoom out (− / Ctrl+Q)",
+            "title.zoomIn": "Zoom in (+ / Ctrl+E)",
+            "title.resetCurrent": "Reset current transform (0)",
+            "title.info": "Show / hide image info (Tab)",
+            "title.fit": "Fit to window, keep rotation and mirror (F)",
+            "title.reset": "Reset current transform: zoom, position, rotation, mirror (0)",
+            "title.flipH": "Mirror horizontally (D)",
+            "title.flipV": "Mirror vertically (Ctrl+D)",
+            "title.rotCCW": "Rotate counter-clockwise 90° (Alt+R)",
+            "title.rotCW": "Rotate clockwise 90° (R / Shift+R 45° / Ctrl+R 180°)",
+            "title.resetAll": "Reset all: A/B transforms and divider (Ctrl+M)",
+            "title.arc": "Drag to rotate divider (Shift for fine steps)",
+            "title.handle": "Drag to move horizontally · Shift-drag moves vertically",
+            "title.collapseFilm": "Collapse filmstrip (Space)",
+            "title.expandFilm": "Expand filmstrip (Space)",
+            "title.deleteImage": "Delete current image",
+            "title.closeInspector": "Close inspector (Ctrl+Shift+B)",
+            "title.openInspector": "Open inspector (Ctrl+Shift+B)",
+            "tb.single": "Single view",
+            "tb.grid": "Grid view",
+            "tb.compareType": "Comparison layout",
+            "tb.side": "Side by side",
+            "tb.overlay": "Overlay",
+            "tb.sideTip": "Side by side (V)",
+            "tb.overlayTip": "Overlay (V)",
+            "tb.target": "Target",
+            "tb.sync": "Sync",
+            "tb.a": "Adjust A",
+            "tb.b": "Adjust B",
+            "tb.syncTip": "Adjust A and B together",
+            "tb.aTip": "Adjust A only",
+            "tb.bTip": "Adjust B only",
+            "tb.info": "Image info",
+            "tb.fit": "Fit",
+            "tb.reset": "Reset",
+            "tb.flipH": "Flip H",
+            "tb.flipV": "Flip V",
+            "tb.resetAll": "Reset all",
+            "film.hint": "Click for B · Shift-click for A",
+            "film.hintOther": "Click to select an image",
+            "film.expand": "Show filmstrip",
+            "lib.search": "Search file names…",
+            "lib.empty": "No matching images",
+            "insp.compare": "A/B Compare",
+            "insp.image": "Image",
+            "insp.objects": "Compared",
+            "insp.measure": "Measure",
+            "insp.set": "Set",
+            "insp.split": "Split",
+            "insp.angle": "Divider angle",
+            "insp.zoom": "Zoom",
+            "insp.rotation": "Rotation",
+            "insp.canvas": "Canvas",
+            "insp.count": "Images",
+            "insp.total": "Total size",
+            "insp.current": "Current image",
+            "insp.view": "View",
+            "insp.viewCompare": "A/B Compare",
+            "insp.viewSingle": "Single",
+            "insp.viewMulti": "Grid",
+            "status.compare": "A/B Compare",
+            "status.single": "Single",
+            "status.multi": "Grid",
+            "toast.exported": "PNG exported",
+            "toast.cleared": "Set cleared",
+            "toast.restored": "Sample set restored",
+            "toast.renamed": "Renamed",
+            "toast.latest": "You're on the latest version",
+            "toast.gif": "Quick GIF export is available in the desktop app",
+            "toast.copied": "Copied",
+            "toast.nothingToUndo": "Nothing to undo",
+            "ctx.setA": "Set as A reference",
+            "ctx.setB": "Set as B current",
+            "ctx.rename": "Rename…",
+            "ctx.delete": "Delete image",
+            "dialog.close": "Close",
+            "dialog.cancel": "Cancel",
+            "settings.title": "Settings",
+            "settings.appearance": "Appearance",
+            "settings.theme": "Theme",
+            "settings.motion": "Motion",
+            "settings.language": "Language",
+            "settings.shortcuts": "Shortcuts",
+            "settings.done": "Done",
+            "theme.dark": "Dark",
+            "theme.light": "Light",
+            "theme.system": "System",
+            "about.title": "About Image Compare",
+            "about.desc": "Desktop image comparison: overlay and side-by-side A/B, grid view, zoom/rotate and export.",
+            "about.version": "Version",
+            "about.repo": "Repository",
+            "about.stack": "Tech stack",
+            "about.update": "Check for updates",
+            "about.disclaimer": "Prototype for UI review only; all data stays in this browser.",
+            "clear.title": "Clear all images?",
+            "clear.body": "This removes {n} images from the current set. In this prototype you can undo it with “Restore sample set”.",
+            "clear.confirm": "Clear",
+            "rename.title": "Rename image",
+            "rename.label": "File name",
+            "rename.save": "Save",
+            "help.title": "Shortcuts & controls"
+          }
+        };
+
+        var SHORTCUTS = [
+          { keys: ["1", "2", "3"], zh: "切换视图（单图 / A/B / 网格）", en: "Switch view (single / A/B / grid)" },
+          { keys: ["V"], zh: "左右对比 / 重叠对比", en: "Side by side / overlay" },
+          { keys: ["C"], zh: "A/B 中交换 A 与 B；单图中下一张", en: "Swap A/B in compare; next image in single" },
+          { keys: ["Shift", "C"], zh: "单图中上一张图片", en: "Previous image in single view" },
+          { keys: ["←", "→", "↑", "↓"], zh: "移动分隔（Shift 加速）；单图中 ← → 切换图片", en: "Move divider (Shift = faster); ← → cycle images in single" },
+          { keys: ["中键 / 手柄"], zh: "拖动分隔：默认水平，Shift 垂直", en: "Drag divider: horizontal; Shift = vertical" },
+          { keys: ["Ctrl", "拖动"], zh: "旋转分隔（Shift 微调）", en: "Rotate divider (Shift = fine)" },
+          { keys: ["D"], zh: "水平镜像当前操作对象", en: "Mirror horizontally" },
+          { keys: ["Ctrl", "D"], zh: "垂直镜像当前操作对象", en: "Mirror vertically" },
+          { keys: ["R"], zh: "顺时针旋转 90°", en: "Rotate clockwise 90°" },
+          { keys: ["Shift", "R"], zh: "顺时针旋转 45°", en: "Rotate clockwise 45°" },
+          { keys: ["Ctrl", "R"], zh: "顺时针旋转 180°", en: "Rotate clockwise 180°" },
+          { keys: ["Alt", "R"], zh: "逆时针旋转 90°", en: "Rotate counter-clockwise 90°" },
+          { keys: ["F"], zh: "适应窗口（只重置缩放与位置）", en: "Fit to window (zoom + position only)" },
+          { keys: ["0"], zh: "复位当前变换", en: "Reset current transform" },
+          { keys: ["Ctrl", "M"], zh: "全部复位（含分隔线）", en: "Reset all (including divider)" },
+          { keys: ["Ctrl", "Z"], zh: "撤销上一次复位", en: "Undo last reset" },
+          { keys: ["Ctrl", "Q"], zh: "缩小", en: "Zoom out" },
+          { keys: ["Ctrl", "E"], zh: "A/B 中导出对比图；其他视图放大", en: "Export in A/B; zoom in otherwise" },
+          { keys: ["Tab"], zh: "显示 / 隐藏图片信息", en: "Toggle image info" },
+          { keys: ["Space"], zh: "收起 / 展开胶片条", en: "Toggle filmstrip" },
+          { keys: ["Ctrl", "B"], zh: "打开 / 关闭图库", en: "Toggle library" },
+          { keys: ["Ctrl", "F"], zh: "搜索图库", en: "Search library" },
+          { keys: ["Ctrl", "Shift", "B"], zh: "打开 / 关闭检查器", en: "Toggle inspector" },
+          { keys: ["Ctrl", ","], zh: "打开设置", en: "Open settings" },
+          { keys: ["?"], zh: "打开本帮助", en: "Open this help" },
+          { keys: ["T"], zh: "切换明暗主题", en: "Toggle theme" },
+          { keys: ["右键缩略图"], zh: "设为 A/B、重命名、删除", en: "Set A/B, rename, delete" }
+        ];
+
+        /* ============================================================
+           Data & state
+           ============================================================ */
+        var embedded = window.EMBEDDED_IMAGES || {};
+        var SAMPLE_TIME = "2026-12-10 09:06";
+
+        function sampleImages() {
+          return [
+            { id: "a", name: "pier-golden@2x.jpg", src: embedded.a || "assets/pier-golden-1200.jpg", thumb: "assets/thumb-pier.jpg", width: 2400, height: 1500, size: 463392, format: "JPEG", modified: SAMPLE_TIME },
+            { id: "b", name: "pier-golden-v2@2x.jpg", src: embedded.b || "assets/pier-golden-v2-1200.jpg", thumb: "assets/thumb-pier-v2.jpg", width: 2400, height: 1500, size: 622044, format: "JPEG", modified: SAMPLE_TIME },
+            { id: "starry", name: "starry-sky.jpg", src: embedded.starry || "assets/starry-sky.jpg", thumb: "assets/thumb-starry.jpg", width: 1200, height: 750, size: 219933, format: "JPEG", modified: SAMPLE_TIME },
+            { id: "beach", name: "beach-hut.jpg", src: embedded.beach || "assets/beach-hut.jpg", thumb: "assets/thumb-beach.jpg", width: 1200, height: 750, size: 51119, format: "JPEG", modified: SAMPLE_TIME },
+            { id: "lake", name: "lake-view.jpg", src: embedded.lake || "assets/lake-view.jpg", thumb: "assets/thumb-lake.jpg", width: 1200, height: 750, size: 67204, format: "JPEG", modified: SAMPLE_TIME },
+            { id: "waterfall", name: "waterfall.jpg", src: embedded.waterfall || "assets/waterfall.jpg", thumb: "assets/thumb-waterfall.jpg", width: 1200, height: 750, size: 154171, format: "JPEG", modified: SAMPLE_TIME },
+            { id: "railway", name: "railway.jpg", src: embedded.railway || "assets/railway.jpg", thumb: "assets/thumb-railway.jpg", width: 1200, height: 750, size: 211901, format: "JPEG", modified: SAMPLE_TIME }
+          ];
+        }
+
+        var images = sampleImages();
+
+        function defaultTransform() {
+          return { zoom: 100, x: 0, y: 0, rotation: 0, flipX: false, flipY: false };
+        }
+
+        var state = {
+          mode: "compare",
+          compareMode: "overlay",
+          operation: "sync",
+          aId: "a",
+          bId: "b",
+          selectedId: "b",
+          pivotX: 0.5,
+          pivotY: 0.5,
+          angle: 0,
+          global: defaultTransform(),
+          ta: defaultTransform(),
+          tb: defaultTransform(),
+          showInfo: true,
+          filmOpen: true,
+          libraryOpen: false,
+          inspectorOpen: true,
+          lang: "zh",
+          themePref: "dark",
+          motion: "full"
+        };
+
+        var STORAGE_KEY = "hairline-prototype-v2";
+        var contextTargetId = null;
+        var renameTargetId = null;
+
+        function $(id) { return document.getElementById(id); }
+
+        var root = document.documentElement;
+        var app = $("app");
+        var main = $("main");
+        var toolbar = $("toolbar");
+        var library = $("library");
+        var libList = $("libList");
+        var libSearch = $("libSearch");
+        var libFoot = $("libFoot");
+        var stage = $("stage");
+        var stageInner = $("stageInner");
+        var imgA = $("imgA");
+        var imgB = $("imgB");
+        var imgSideA = $("imgSideA");
+        var imgSideB = $("imgSideB");
+        var labelAFile = $("labelAFile");
+        var labelBFile = $("labelBFile");
+        var labelAMeta = $("labelAMeta");
+        var labelBMeta = $("labelBMeta");
+        var sideNameA = $("sideNameA");
+        var sideNameB = $("sideNameB");
+        var sideMetaA = $("sideMetaA");
+        var sideMetaB = $("sideMetaB");
+        var singleName = $("singleName");
+        var singleMeta = $("singleMeta");
+        var singleBadge = $("singleBadge");
+        var dividerLine = $("dividerLine");
+        var dividerHandle = $("dividerHandle");
+        var arcTop = $("arcTop");
+        var arcBottom = $("arcBottom");
+        var readout = $("readout");
+        var rulerCursor = $("rulerCursor");
+        var multiGrid = $("multiGrid");
+        var thumbs = $("thumbs");
+        var filmstrip = $("filmstrip");
+        var filmCursor = $("filmCursor");
+        var filmCurrent = $("filmCurrent");
+        var filmTotal = $("filmTotal");
+        var filmHint = $("filmHint");
+        var filmCollapsedCount = $("filmCollapsedCount");
+        var inspBody = $("inspBody");
+        var inspTitle = $("inspTitle");
+        var inspDeleteBtn = $("inspDeleteBtn");
+        var inspCloseBtn = $("inspCloseBtn");
+        var inspReopen = $("inspReopen");
+        var themeBtn = $("themeBtn");
+        var langBtn = $("langBtn");
+        var zoomValue = $("zoomValue");
+        var zoomInBtn = $("zoomIn");
+        var zoomOutBtn = $("zoomOut");
+        var infoToggle = $("infoToggle");
+        var fitBtn = $("fitBtn");
+        var resetBtn = $("resetBtn");
+        var flipHBtn = $("flipHBtn");
+        var flipVBtn = $("flipVBtn");
+        var rotCcwBtn = $("rotCcwBtn");
+        var rotCwBtn = $("rotCwBtn");
+        var resetAllBtn = $("resetAllBtn");
+        var importBtn = $("importBtn");
+        var exportBtn = $("exportBtn");
+        var fileInput = $("fileInput");
+        var libToggle = $("libToggle");
+        var inspTopToggle = $("inspTopToggle");
+        var clearBtn = $("clearBtn");
+        var settingsBtn = $("settingsBtn");
+        var aboutBtn = $("aboutBtn");
+        var statusCount = $("statusCount");
+        var statusSize = $("statusSize");
+        var statusMode = $("statusMode");
+        var statusZoom = $("statusZoom");
+        var statusDims = $("statusDims");
+        var setCount = $("setCount");
+        var toast = $("toast");
+        var toastTitle = $("toastTitle");
+        var toastSub = $("toastSub");
+        var toastBar = $("toastBar");
+        var viewUnderline = $("viewUnderline");
+        var viewButtons = Array.prototype.slice.call(document.querySelectorAll(".view"));
+        var cmpButtons = Array.prototype.slice.call(document.querySelectorAll("[data-cmp]"));
+        var opButtons = Array.prototype.slice.call(document.querySelectorAll("[data-op]"));
+        var ctxMenu = $("ctxMenu");
+        var dialogs = {
+          help: $("helpDialog"),
+          settings: $("settingsDialog"),
+          about: $("aboutDialog"),
+          clear: $("clearDialog"),
+          rename: $("renameDialog")
+        };
+
+        var saveTimer = 0;
+        var toastTimer = 0;
+        var firstCursorPlacement = true;
+        var hasRendered = false;
+        var undoStack = [];
+        var suppressClickSelect = false;
+        var dragId = null;
+
+        /* ============================================================
+           Helpers
+           ============================================================ */
+        function t(key) {
+          var dict = I18N[state.lang] || I18N.zh;
+          return dict[key] !== undefined ? dict[key] : (I18N.zh[key] !== undefined ? I18N.zh[key] : key);
+        }
+
+        function applyI18n() {
+          root.lang = state.lang === "zh" ? "zh-CN" : "en";
+          var nodes = document.querySelectorAll("[data-i18n]");
+          for (var i = 0; i < nodes.length; i++) nodes[i].textContent = t(nodes[i].getAttribute("data-i18n"));
+          var titled = document.querySelectorAll("[data-i18n-title]");
+          for (var j = 0; j < titled.length; j++) titled[j].setAttribute("title", t(titled[j].getAttribute("data-i18n-title")));
+          var arias = document.querySelectorAll("[data-i18n-aria]");
+          for (var k = 0; k < arias.length; k++) arias[k].setAttribute("aria-label", t(arias[k].getAttribute("data-i18n-aria")));
+          var phs = document.querySelectorAll("[data-i18n-placeholder]");
+          for (var m = 0; m < phs.length; m++) phs[m].setAttribute("placeholder", t(phs[m].getAttribute("data-i18n-placeholder")));
+          langBtn.textContent = state.lang === "zh" ? "EN" : "中";
+        }
+
+        function clamp(value, min, max) {
+          return Math.min(max, Math.max(min, value));
+        }
+
+        function escapeHtml(value) {
+          return String(value).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        function getImage(id) {
+          for (var i = 0; i < images.length; i++) if (images[i].id === id) return images[i];
+          return null;
+        }
+
+        function dimensions(image) {
+          if (!image || !image.width || !image.height) return "—";
+          return image.width + " × " + image.height;
+        }
+
+        function formatSize(bytes) {
+          if (!bytes && bytes !== 0) return "—";
+          if (bytes === 0) return "0 KB";
+          if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + " KB";
+          return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+        }
+
+        function formatDecoded(image) {
+          if (!image || !image.width || !image.height) return "—";
+          var bytes = image.width * image.height * 4;
+          if (bytes < 1024 * 1024) return "≈ " + Math.max(1, Math.round(bytes / 1024)) + " KB";
+          return "≈ " + (bytes / (1024 * 1024)).toFixed(1) + " MB";
+        }
+
+        function gcd(a, b) {
+          a = Math.abs(a);
+          b = Math.abs(b);
+          while (b) {
+            var r = a % b;
+            a = b;
+            b = r;
+          }
+          return a || 1;
+        }
+
+        function aspectRatio(image) {
+          if (!image || !image.width || !image.height) return "—";
+          var g = gcd(image.width, image.height);
+          return image.width / g + ":" + image.height / g;
+        }
+
+        function megapixels(image) {
+          if (!image || !image.width || !image.height) return "—";
+          return ((image.width * image.height) / 1e6).toFixed(1) + " MP";
+        }
+
+        function metaLine(image) {
+          if (!image) return "";
+          return [
+            dimensions(image),
+            aspectRatio(image),
+            megapixels(image),
+            image.format,
+            formatSize(image.size),
+            formatDecoded(image),
+            image.modified || "—"
+          ].join(" · ");
+        }
+
+        function totalSize() {
+          return images.reduce(function (sum, image) { return sum + image.size; }, 0);
+        }
+
+        function indexOfId(id) {
+          for (var i = 0; i < images.length; i++) if (images[i].id === id) return i;
+          return -1;
+        }
+
+        function pad2(n) {
+          return (n < 10 ? "0" : "") + n;
+        }
+
+        function normalizeAngle(deg) {
+          var a = ((deg % 360) + 360) % 360;
+          return a > 180 ? a - 360 : a;
+        }
+
+        function normalizeRotation(deg) {
+          return ((deg % 360) + 360) % 360;
+        }
+
+        function isEditable(target) {
+          return target instanceof HTMLElement && Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
+        }
+
+        function isButtonLike(target) {
+          return target instanceof HTMLElement && Boolean(target.closest("button, a, input, textarea, select, [role='button']"));
+        }
+
+        function anyDialogOpen() {
+          for (var key in dialogs) if (dialogs[key].open) return true;
+          return false;
+        }
+
+        /* ============================================================
+           Transform math (matches src/utils/imageTransforms.ts)
+           ============================================================ */
+        function clampZoom(value) {
+          return Math.min(500, Math.max(10, value));
+        }
+
+        function composeTransforms(globalT, localT) {
+          var gs = globalT.zoom / 100;
+          return {
+            zoom: (globalT.zoom * localT.zoom) / 100,
+            x: globalT.x + localT.x * gs,
+            y: globalT.y + localT.y * gs,
+            rotation: (globalT.rotation + localT.rotation) % 360,
+            flipX: globalT.flipX !== localT.flipX,
+            flipY: globalT.flipY !== localT.flipY
+          };
+        }
+
+        function transformString(tr) {
+          return "translate(" + tr.x + "px, " + tr.y + "px) scale(" + tr.zoom / 100 + ") rotate(" + (+tr.rotation.toFixed(3)) + "deg) scaleX(" + (tr.flipX ? -1 : 1) + ") scaleY(" + (tr.flipY ? -1 : 1) + ")";
+        }
+
+        function finalA() { return composeTransforms(state.global, state.ta); }
+        function finalB() { return composeTransforms(state.global, state.tb); }
+
+        function operationTargetKey() {
+          if (state.mode === "compare" && state.operation === "a") return "ta";
+          if (state.mode === "compare" && state.operation === "b") return "tb";
+          return "global";
+        }
+
+        function operationTransform() {
+          return state[operationTargetKey()];
+        }
+
+        function updateOperationTransform(updater) {
+          var key = operationTargetKey();
+          state[key] = updater(Object.assign({}, state[key]));
+          applyTransforms();
+          scheduleSave();
+        }
+
+        function copyTransform(tr) {
+          return { zoom: tr.zoom, x: tr.x, y: tr.y, rotation: tr.rotation, flipX: tr.flipX, flipY: tr.flipY };
+        }
+
+        /* ============================================================
+           Theme / prefs
+           ============================================================ */
+        function resolveTheme() {
+          if (state.themePref === "system") {
+            return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          }
+          return state.themePref === "light" ? "light" : "dark";
+        }
+
+        function applyTheme(animate) {
+          if (animate) {
+            root.classList.add("theming");
+            window.setTimeout(function () { root.classList.remove("theming"); }, 190);
+          }
+          root.dataset.theme = resolveTheme();
+          renderSettingsState();
+        }
+
+        function renderSettingsState() {
+          var themeSeg = $("setThemeSeg");
+          if (themeSeg) {
+            var tbtns = themeSeg.querySelectorAll("[data-theme-pref]");
+            for (var i = 0; i < tbtns.length; i++) {
+              var on = tbtns[i].getAttribute("data-theme-pref") === state.themePref;
+              tbtns[i].classList.toggle("is-active", on);
+              tbtns[i].setAttribute("aria-pressed", String(on));
+            }
+          }
+          var langSeg = $("setLangSeg");
+          if (langSeg) {
+            var lbtns = langSeg.querySelectorAll("[data-lang]");
+            for (var j = 0; j < lbtns.length; j++) {
+              var onL = lbtns[j].getAttribute("data-lang") === state.lang;
+              lbtns[j].classList.toggle("is-active", onL);
+              lbtns[j].setAttribute("aria-pressed", String(onL));
+            }
+          }
+          var sw = $("setMotionBtn");
+          if (sw) sw.setAttribute("aria-checked", String(state.motion === "full"));
+        }
+
+        function toggleTheme() {
+          var current = resolveTheme();
+          state.themePref = current === "dark" ? "light" : "dark";
+          applyTheme(true);
+          scheduleSave();
+        }
+
+        function setThemePref(pref) {
+          if (["dark", "light", "system"].indexOf(pref) === -1) return;
+          state.themePref = pref;
+          applyTheme(true);
+          scheduleSave();
+        }
+
+        function setLanguage(lang) {
+          if (lang !== "zh" && lang !== "en") return;
+          state.lang = lang;
+          applyI18n();
+          renderHelpGrids();
+          renderSettingsState();
+          render();
+          scheduleSave();
+        }
+
+        function toggleLanguage() {
+          setLanguage(state.lang === "zh" ? "en" : "zh");
+        }
+
+        function setMotion(mode) {
+          state.motion = mode === "reduced" ? "reduced" : "full";
+          root.classList.toggle("reduce-motion", state.motion === "reduced");
+          renderSettingsState();
+          scheduleSave();
+        }
+
+        if (window.matchMedia) {
+          var mq = window.matchMedia("(prefers-color-scheme: light)");
+          var onMq = function () { if (state.themePref === "system") applyTheme(false); };
+          if (mq.addEventListener) mq.addEventListener("change", onMq);
+          else if (mq.addListener) mq.addListener(onMq);
+        }
+
+        /* ============================================================
+           Toast
+           ============================================================ */
+        function armToastBar(ms) {
+          toastBar.style.transition = "none";
+          toastBar.style.width = "100%";
+          void toastBar.offsetWidth;
+          toastBar.style.transition = "width " + ms + "ms linear";
+          toastBar.style.width = "0%";
+        }
+
+        function hideToast() {
+          window.clearTimeout(toastTimer);
+          toast.classList.remove("is-on");
+        }
+
+        function showToast(title, sub) {
+          toastTitle.textContent = title;
+          toastSub.textContent = sub || "";
+          toast.classList.add("is-on");
+          armToastBar(3000);
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(hideToast, 3000);
+        }
+
+        toast.addEventListener("click", function () {
+          if (!toast.classList.contains("is-on")) return;
+          window.clearTimeout(toastTimer);
+          armToastBar(1000);
+          toastTimer = window.setTimeout(hideToast, 1000);
+        });
+
+        /* ============================================================
+           Divider geometry
+           ============================================================ */
+        function stageSize() {
+          return { w: stageInner.clientWidth, h: stageInner.clientHeight };
+        }
+
+        function clipRectByHalfPlane(w, h, nx, ny, c) {
+          var pts = [
+            { x: 0, y: 0 },
+            { x: w, y: 0 },
+            { x: w, y: h },
+            { x: 0, y: h }
+          ];
+          var out = [];
+          for (var i = 0; i < pts.length; i++) {
+            var p = pts[i];
+            var q = pts[(i + 1) % pts.length];
+            var fp = nx * p.x + ny * p.y - c;
+            var fq = nx * q.x + ny * q.y - c;
+            if (fp <= 0) out.push(p);
+            if ((fp < 0 && fq > 0) || (fp > 0 && fq < 0)) {
+              var tt = fp / (fp - fq);
+              out.push({ x: p.x + tt * (q.x - p.x), y: p.y + tt * (q.y - p.y) });
+            }
+          }
+          return out;
+        }
+
+        function lineRectEndpoints(w, h, px, py, theta) {
+          var dx = Math.sin(theta);
+          var dy = -Math.cos(theta);
+          var tMin = -Infinity;
+          var tMax = Infinity;
+          if (Math.abs(dx) < 1e-9) {
+            if (px < 0 || px > w) return [];
+          } else {
+            var a = (0 - px) / dx;
+            var b = (w - px) / dx;
+            tMin = Math.max(tMin, Math.min(a, b));
+            tMax = Math.min(tMax, Math.max(a, b));
+          }
+          if (Math.abs(dy) < 1e-9) {
+            if (py < 0 || py > h) return [];
+          } else {
+            var c = (0 - py) / dy;
+            var d = (h - py) / dy;
+            tMin = Math.max(tMin, Math.min(c, d));
+            tMax = Math.min(tMax, Math.max(c, d));
+          }
+          if (tMin > tMax) return [];
+          return [
+            { x: px + tMin * dx, y: py + tMin * dy },
+            { x: px + tMax * dx, y: py + tMax * dy }
+          ];
+        }
+
+        function splitPercent() {
+          var s = stageSize();
+          if (!s.w || !s.h) return 50;
+          var th = (state.angle * Math.PI) / 180;
+          var nx = Math.cos(th);
+          var ny = Math.sin(th);
+          var corners = [[0, 0], [s.w, 0], [s.w, s.h], [0, s.h]];
+          var min = Infinity;
+          var max = -Infinity;
+          for (var i = 0; i < corners.length; i++) {
+            var v = nx * corners[i][0] + ny * corners[i][1];
+            if (v < min) min = v;
+            if (v > max) max = v;
+          }
+          var sp = nx * state.pivotX * s.w + ny * state.pivotY * s.h;
+          if (max - min < 1e-6) return 50;
+          return clamp(((sp - min) / (max - min)) * 100, 0, 100);
+        }
+
+        function renderDivider() {
+          if (state.mode !== "compare" || state.compareMode !== "overlay") {
+            updateLiveValues();
+            return;
+          }
+          var s = stageSize();
+          var W = s.w;
+          var H = s.h;
+          if (!W || !H) return;
+          var th = (state.angle * Math.PI) / 180;
+          var nx = Math.cos(th);
+          var ny = Math.sin(th);
+          var px = state.pivotX * W;
+          var py = state.pivotY * H;
+
+          var poly = clipRectByHalfPlane(W, H, nx, ny, nx * px + ny * py);
+          if (poly.length >= 3) {
+            layerA.style.clipPath = "polygon(" + poly.map(function (p) { return p.x.toFixed(2) + "px " + p.y.toFixed(2) + "px"; }).join(", ") + ")";
+          } else {
+            layerA.style.clipPath = "inset(0 100% 0 0)";
+          }
+
+          var lineLen = Math.hypot(W, H) * 1.25;
+          dividerLine.style.left = px + "px";
+          dividerLine.style.top = py + "px";
+          dividerLine.style.height = lineLen + "px";
+          dividerLine.style.transform = "translate(-50%, -50%) rotate(" + state.angle + "deg)";
+
+          dividerHandle.style.left = px + "px";
+          dividerHandle.style.top = py + "px";
+          dividerHandle.style.transform = "translate(-50%, -50%)";
+
+          var ends = lineRectEndpoints(W, H, px, py, th);
+          var top = ends.length === 2 ? (ends[0].y <= ends[1].y ? ends[0] : ends[1]) : { x: px, y: py };
+          var bottom = ends.length === 2 ? (ends[0].y <= ends[1].y ? ends[1] : ends[0]) : { x: px, y: py };
+
+          var ux = Math.sin(th);
+          var uy = -Math.cos(th);
+          var insetTop = top;
+          var insetBottom = bottom;
+          if (ends.length === 2) {
+            var tMin = (top.x - px) * ux + (top.y - py) * uy;
+            var tMax = (bottom.x - px) * ux + (bottom.y - py) * uy;
+            if (Math.abs(tMax - tMin) > 64) {
+              var a1 = tMin < 0 ? tMin + 16 : tMin - 16;
+              var a2 = tMax > 0 ? tMax - 16 : tMax + 16;
+              insetTop = { x: px + a1 * ux, y: py + a1 * uy };
+              insetBottom = { x: px + a2 * ux, y: py + a2 * uy };
+            }
+          }
+
+          arcTop.style.left = insetTop.x + "px";
+          arcTop.style.top = insetTop.y + "px";
+          arcTop.style.transform = "translate(-50%, -50%) rotate(" + state.angle + "deg)";
+          arcBottom.style.left = insetBottom.x + "px";
+          arcBottom.style.top = insetBottom.y + "px";
+          arcBottom.style.transform = "translate(-50%, -50%) rotate(" + state.angle + "deg)";
+
+          var rx = clamp(top.x, 28, W - 28);
+          var ry = clamp(top.y + 16, 14, H - 14);
+          readout.style.left = rx + "px";
+          readout.style.top = ry + "px";
+          rulerCursor.style.left = clamp(top.x, 0, W) + "px";
+
+          updateLiveValues();
+        }
+
+        function updateLiveValues() {
+          var pctText = splitPercent().toFixed(1) + "%";
+          readout.textContent = pctText;
+          var op = operationTransform();
+          zoomValue.textContent = Math.round(op.zoom) + "% · " + Math.round(op.rotation) + "°";
+          var sv = $("split-value");
+          if (sv) sv.textContent = pctText;
+          var av = $("angle-value");
+          if (av) av.textContent = Math.round(state.angle) + "°";
+          var zv = $("zoom-value");
+          if (zv) zv.textContent = Math.round(op.zoom) + "%";
+          var rv = $("rotation-value");
+          if (rv) rv.textContent = Math.round(op.rotation) + "°";
+        }
+
+        /* ============================================================
+           Render: canvas & transforms
+           ============================================================ */
+        function applyTransforms() {
+          var a = finalA();
+          var b = finalB();
+
+          if (state.mode === "compare") {
+            imgA.style.transform = transformString(a);
+            imgB.style.transform = transformString(b);
+          } else if (state.mode === "single") {
+            imgB.style.transform = transformString(state.global);
+          }
+          imgSideA.style.transform = transformString(a);
+          imgSideB.style.transform = transformString(b);
+          multiGrid.style.setProperty("--grid-transform", transformString(state.global));
+
+          var op = operationTransform();
+          zoomValue.textContent = Math.round(op.zoom) + "% · " + Math.round(op.rotation) + "°";
+          flipHBtn.classList.toggle("is-active", Boolean(op.flipX));
+          flipHBtn.setAttribute("aria-pressed", String(Boolean(op.flipX)));
+          flipVBtn.classList.toggle("is-active", Boolean(op.flipY));
+          flipVBtn.setAttribute("aria-pressed", String(Boolean(op.flipY)));
+          var zv = $("zoom-value");
+          if (zv) zv.textContent = Math.round(op.zoom) + "%";
+          var rv = $("rotation-value");
+          if (rv) rv.textContent = Math.round(op.rotation) + "°";
+        }
+
+        function renderCanvas() {
+          var a = getImage(state.aId);
+          var b = getImage(state.bId);
+          var sel = getImage(state.selectedId);
+          var empty = images.length === 0;
+
+          stage.classList.toggle("is-empty", empty);
+
+          if (!empty) {
+            if (a) {
+              imgA.src = a.src;
+              imgA.alt = "A：" + a.name;
+              imgSideA.src = a.src;
+              imgSideA.alt = "A：" + a.name;
+              labelAFile.textContent = a.name;
+              labelAMeta.textContent = metaLine(a);
+              sideNameA.textContent = a.name;
+              sideMetaA.textContent = metaLine(a);
+            }
+            if (b) {
+              imgB.src = b.src;
+              imgB.alt = "B：" + b.name;
+              imgSideB.src = b.src;
+              imgSideB.alt = "B：" + b.name;
+              labelBFile.textContent = b.name;
+              labelBMeta.textContent = metaLine(b);
+              sideNameB.textContent = b.name;
+              sideMetaB.textContent = metaLine(b);
+            }
+            if (state.mode === "single" && sel) {
+              imgB.src = sel.src;
+              imgB.alt = sel.name;
+              singleName.textContent = sel.name;
+              singleMeta.textContent = metaLine(sel);
+              singleBadge.textContent = state.lang === "zh" ? "图" : "IMG";
+            }
+            if (state.mode === "multi") renderMultiGrid();
+          }
+          applyTransforms();
+        }
+
+        function renderMultiGrid() {
+          var compare = state.mode === "compare";
+          var html = "";
+          for (var i = 0; i < images.length; i++) {
+            var image = images[i];
+            var selected = compare ? image.id === state.bId : image.id === state.selectedId;
+            html +=
+              '<button type="button" class="multi-item' + (selected ? " is-selected" : "") + '" data-id="' + escapeHtml(image.id) + '" title="' + escapeHtml(image.name) + '">' +
+              '<img src="' + escapeHtml(image.src) + '" alt="" draggable="false" />' +
+              '<span class="multi-name"><span class="mn-title">' + escapeHtml(image.name) + "</span>" +
+              '<span class="mn-meta">' + escapeHtml(dimensions(image) + " · " + image.format + " · " + formatSize(image.size)) + "</span></span>" +
+              "</button>";
+          }
+          multiGrid.innerHTML = html;
+        }
+
+        /* ============================================================
+           Render: filmstrip
+           ============================================================ */
+        function renderFilmstrip() {
+          var compare = state.mode === "compare";
+          var html = "";
+          for (var i = 0; i < images.length; i++) {
+            var image = images[i];
+            var role = compare ? (image.id === state.aId ? "A" : image.id === state.bId ? "B" : null) : null;
+            var selected = compare ? image.id === state.bId : image.id === state.selectedId;
+            html +=
+              '<button type="button" class="thumb' + (selected ? " is-selected" : "") + '" draggable="true" data-id="' + escapeHtml(image.id) + '"' +
+              ' aria-pressed="' + selected + '" title="' + escapeHtml(image.name) + " · " + dimensions(image) + " · " + formatSize(image.size) + '">' +
+              '<span class="thumb-frame"><img src="' + escapeHtml(image.thumb) + '" alt="" draggable="false" />' +
+              (role ? '<span class="thumb-role is-' + role.toLowerCase() + '">' + role + "</span>" : "") +
+              "</span>" +
+              '<span class="thumb-name">' + escapeHtml(image.name) + "</span>" +
+              "</button>";
+          }
+          thumbs.innerHTML = html;
+
+          var currentIdx = compare ? indexOfId(state.bId) : indexOfId(state.selectedId);
+          filmCurrent.textContent = pad2(currentIdx + 1);
+          filmTotal.textContent = "/ " + pad2(images.length);
+          filmCollapsedCount.textContent = images.length + " " + (state.lang === "zh" ? "张" : "images");
+          filmHint.textContent = compare ? t("film.hint") : t("film.hintOther");
+
+          if (firstCursorPlacement) {
+            filmCursor.style.transition = "none";
+            moveFilmCursor();
+            void filmCursor.offsetWidth;
+            filmCursor.style.transition = "";
+            firstCursorPlacement = false;
+          } else {
+            moveFilmCursor();
+          }
+        }
+
+        function moveFilmCursor() {
+          var sel = thumbs.querySelector(".thumb.is-selected .thumb-frame");
+          var hidden = !state.filmOpen || !sel;
+          if (hidden) {
+            filmCursor.style.opacity = "0";
+            return;
+          }
+          var stripRect = filmstrip.getBoundingClientRect();
+          var frameRect = sel.getBoundingClientRect();
+          var s = stripRect.width / filmstrip.clientWidth;
+          if (!s) return;
+          var pad = 3;
+          filmCursor.style.opacity = "1";
+          filmCursor.style.left = (frameRect.left - stripRect.left) / s - pad + "px";
+          filmCursor.style.top = (frameRect.top - stripRect.top) / s - pad + "px";
+          filmCursor.style.width = frameRect.width / s + pad * 2 + "px";
+          filmCursor.style.height = frameRect.height / s + pad * 2 + "px";
+        }
+
+        /* ============================================================
+           Render: library
+           ============================================================ */
+        function renderLibrary() {
+          var query = (libSearch.value || "").trim().toLowerCase();
+          var compare = state.mode === "compare";
+          var html = "";
+          var shown = 0;
+          for (var i = 0; i < images.length; i++) {
+            var image = images[i];
+            if (query && image.name.toLowerCase().indexOf(query) === -1) continue;
+            shown += 1;
+            var role = compare ? (image.id === state.aId ? "A" : image.id === state.bId ? "B" : null) : null;
+            var selected = compare ? image.id === state.bId : image.id === state.selectedId;
+            html +=
+              '<button type="button" class="lib-item' + (selected ? " is-selected" : "") + '" data-id="' + escapeHtml(image.id) + '" title="' + escapeHtml(image.name) + '">' +
+              '<span class="lib-thumb"><img src="' + escapeHtml(image.thumb) + '" alt="" draggable="false" />' +
+              (role ? '<span class="lib-role is-' + role.toLowerCase() + '">' + role + "</span>" : "") +
+              "</span>" +
+              '<span class="lib-text"><span class="lib-name">' + escapeHtml(image.name) + "</span>" +
+              '<span class="lib-meta">' + escapeHtml(dimensions(image) + " · " + formatSize(image.size)) + "</span></span>" +
+              "</button>";
+          }
+          if (!shown) html = '<div class="lib-empty">' + escapeHtml(t("lib.empty")) + "</div>";
+          libList.innerHTML = html;
+          libFoot.textContent = images.length + " " + (state.lang === "zh" ? "张" : "images") + " · " + formatSize(totalSize());
+        }
+
+        /* ============================================================
+           Render: inspector
+           ============================================================ */
+        function modeName(mode) {
+          return mode === "compare" ? t("status.compare") : mode === "single" ? t("status.single") : t("status.multi");
+        }
+
+        function renderInspector() {
+          var a = getImage(state.aId);
+          var b = getImage(state.bId);
+          var sel = getImage(state.selectedId);
+          var op = operationTransform();
+          var html = "";
+          var title = t("insp.image");
+
+          if (state.mode === "compare" && a && b) {
+            title = t("insp.compare");
+            html +=
+              '<section class="insp-section">' +
+              '<h3 class="insp-title">' + escapeHtml(t("insp.objects")) + "</h3>" +
+              '<div class="file-row">' +
+              '<span class="file-badge is-a">A</span>' +
+              '<span class="file-name" title="' + escapeHtml(a.name) + '">' + escapeHtml(a.name) + "</span>" +
+              '<span class="file-size mono">' + formatSize(a.size) + "</span>" +
+              '<span class="file-meta mono" title="' + escapeHtml(metaLine(a)) + '">' + escapeHtml(dimensions(a) + " · " + a.format) + "</span>" +
+              "</div>" +
+              '<div class="file-row">' +
+              '<span class="file-badge is-b">B</span>' +
+              '<span class="file-name" title="' + escapeHtml(b.name) + '">' + escapeHtml(b.name) + "</span>" +
+              '<span class="file-size mono">' + formatSize(b.size) + "</span>" +
+              '<span class="file-meta mono" title="' + escapeHtml(metaLine(b)) + '">' + escapeHtml(dimensions(b) + " · " + b.format) + "</span>" +
+              "</div>" +
+              "</section>" +
+              '<section class="insp-section">' +
+              '<h3 class="insp-title">' + escapeHtml(t("insp.measure")) + "</h3>" +
+              "<dl>" +
+              '<div class="kv"><dt>' + escapeHtml(t("insp.split")) + '</dt><dd id="split-value">' + splitPercent().toFixed(1) + "%</dd></div>" +
+              '<div class="kv"><dt>' + escapeHtml(t("insp.angle")) + '</dt><dd id="angle-value">' + Math.round(state.angle) + "°</dd></div>" +
+              '<div class="kv"><dt>' + escapeHtml(t("insp.zoom")) + '</dt><dd id="zoom-value">' + Math.round(op.zoom) + "%</dd></div>" +
+              '<div class="kv"><dt>' + escapeHtml(t("insp.rotation")) + '</dt><dd id="rotation-value">' + Math.round(op.rotation) + "°</dd></div>" +
+              '<div class="kv"><dt>' + escapeHtml(t("insp.canvas")) + '</dt><dd id="canvas-value">' + stage.clientWidth + " × " + stage.clientHeight + "</dd></div>" +
+              "</dl></section>";
+          } else if (sel) {
+            title = state.mode === "multi" ? t("status.multi") : t("insp.image");
+            html +=
+              '<section class="insp-section">' +
+              '<h3 class="insp-title">' + escapeHtml(t("insp.current")) + "</h3>" +
+              '<div class="file-row no-badge">' +
+              '<span class="file-name" title="' + escapeHtml(sel.name) + '">' + escapeHtml(sel.name) + "</span>" +
+              '<span class="file-size mono">' + formatSize(sel.size) + "</span>" +
+              '<span class="file-meta mono">' + escapeHtml(metaLine(sel)) + "</span>" +
+              "</div></section>" +
+              '<section class="insp-section">' +
+              '<h3 class="insp-title">' + escapeHtml(t("insp.measure")) + "</h3>" +
+              "<dl>" +
+              '<div class="kv"><dt>' + escapeHtml(t("insp.view")) + "</dt><dd>" + escapeHtml(modeName(state.mode)) + "</dd></div>" +
+              '<div class="kv"><dt>' + escapeHtml(t("insp.zoom")) + '</dt><dd id="zoom-value">' + Math.round(op.zoom) + "%</dd></div>" +
+              '<div class="kv"><dt>' + escapeHtml(t("insp.rotation")) + '</dt><dd id="rotation-value">' + Math.round(op.rotation) + "°</dd></div>" +
+              '<div class="kv"><dt>' + escapeHtml(t("insp.canvas")) + '</dt><dd id="canvas-value">' + stage.clientWidth + " × " + stage.clientHeight + "</dd></div>" +
+              "</dl></section>";
+          }
+
+          html +=
+            '<section class="insp-section">' +
+            '<h3 class="insp-title">' + escapeHtml(t("insp.set")) + "</h3>" +
+            "<dl>" +
+            '<div class="kv"><dt>' + escapeHtml(t("insp.count")) + "</dt><dd>" + images.length + (state.lang === "zh" ? " 张" : "") + "</dd></div>" +
+            '<div class="kv"><dt>' + escapeHtml(t("insp.total")) + "</dt><dd>" + formatSize(totalSize()) + "</dd></div>" +
+            '<div class="kv"><dt>' + escapeHtml(t("insp.view")) + "</dt><dd>" + escapeHtml(modeName(state.mode)) + "</dd></div>" +
+            "</dl></section>";
+
+          inspTitle.textContent = title;
+          inspBody.innerHTML = html;
+          var active = state.mode === "compare" ? b : sel;
+          inspDeleteBtn.disabled = !active;
+          updateLiveValues();
+        }
+
+        /* ============================================================
+           Render: all
+           ============================================================ */
+        function renderHelpGrids() {
+          var html = "";
+          for (var i = 0; i < SHORTCUTS.length; i++) {
+            var item = SHORTCUTS[i];
+            var keysHtml = "";
+            for (var j = 0; j < item.keys.length; j++) keysHtml += '<kbd class="help-kbd">' + escapeHtml(item.keys[j]) + "</kbd>";
+            html +=
+              '<div class="shortcut-row"><span>' + escapeHtml(item[state.lang] || item.zh) + '</span><span class="keys">' + keysHtml + "</span></div>";
+          }
+          var helpGrid = $("helpGrid");
+          var settingsGrid = $("settingsGrid");
+          if (helpGrid) helpGrid.innerHTML = html;
+          if (settingsGrid) settingsGrid.innerHTML = html;
+        }
+
+        function renderToolbar() {
+          toolbar.classList.toggle("mode-compare", state.mode === "compare");
+          toolbar.classList.toggle("mode-single", state.mode === "single");
+          toolbar.classList.toggle("mode-grid", state.mode === "multi");
+
+          cmpButtons.forEach(function (btn) {
+            var on = btn.getAttribute("data-cmp") === state.compareMode;
+            btn.classList.toggle("is-active", on);
+            btn.setAttribute("aria-pressed", String(on));
+          });
+          opButtons.forEach(function (btn) {
+            var on = btn.getAttribute("data-op") === state.operation;
+            btn.classList.toggle("is-active", on);
+            btn.setAttribute("aria-pressed", String(on));
+          });
+
+          infoToggle.classList.toggle("is-on", state.showInfo);
+          infoToggle.setAttribute("aria-pressed", String(state.showInfo));
+          exportBtn.disabled = !(state.mode === "compare" && images.length >= 2);
+          clearBtn.disabled = images.length === 0;
+          inspTopToggle.classList.toggle("is-active", state.inspectorOpen);
+          inspTopToggle.setAttribute("aria-pressed", String(state.inspectorOpen));
+          libToggle.classList.toggle("is-active", state.libraryOpen);
+          libToggle.setAttribute("aria-pressed", String(state.libraryOpen));
+        }
+
+        function updateChrome() {
+          setCount.textContent = images.length + (state.lang === "zh" ? " 张" : " images");
+          statusCount.textContent = images.length + (state.lang === "zh" ? " 张" : "");
+          statusSize.textContent = formatSize(totalSize());
+          statusMode.textContent = modeName(state.mode);
+
+          var active = state.mode === "compare" ? getImage(state.bId) : getImage(state.selectedId);
+          var zoomText = state.mode === "single" ? Math.round(state.global.zoom) + "%" : "—";
+          statusZoom.textContent = zoomText;
+          statusDims.textContent = active ? dimensions(active) + " · " + aspectRatio(active) : "—";
+        }
+
+        function updateCanvasValue() {
+          var cv = $("canvas-value");
+          if (cv) cv.textContent = stage.clientWidth + " × " + stage.clientHeight;
+        }
+
+        function moveUnderline() {
+          var active = viewButtons.filter(function (b) { return b.classList.contains("is-active"); })[0];
+          if (!active) return;
+          viewUnderline.style.left = active.offsetLeft + active.offsetWidth / 2 + "px";
+          viewUnderline.style.width = Math.max(30, active.offsetWidth - 22) + "px";
+        }
+
+        function render(options) {
+          var opts = options || {};
+
+          viewButtons.forEach(function (button) {
+            var active = button.dataset.mode === state.mode;
+            button.classList.toggle("is-active", active);
+            button.setAttribute("aria-selected", String(active));
+          });
+          moveUnderline();
+
+          main.classList.toggle("film-closed", !state.filmOpen);
+          library.classList.toggle("is-open", state.libraryOpen);
+          library.setAttribute("aria-hidden", String(!state.libraryOpen));
+          app.classList.toggle("insp-collapsed", !state.inspectorOpen);
+
+          stage.classList.toggle("mode-compare", state.mode === "compare");
+          stage.classList.toggle("mode-single", state.mode === "single");
+          stage.classList.toggle("mode-multi", state.mode === "multi");
+          stage.classList.toggle("cmp-overlay", state.compareMode === "overlay");
+          stage.classList.toggle("cmp-side", state.compareMode === "side");
+          stage.classList.toggle("hide-info", !state.showInfo);
+          stage.classList.toggle("is-empty", images.length === 0);
+          stage.classList.remove("is-dragging", "is-rotating");
+
+          renderToolbar();
+          renderCanvas();
+          renderDivider();
+          renderFilmstrip();
+          renderLibrary();
+          renderInspector();
+          updateChrome();
+          scheduleSave();
+
+          if (opts.switch) pulseSwitch();
+        }
+
+        function pulseSwitch() {
+          stageInner.classList.remove("switching");
+          void stageInner.offsetWidth;
+          stageInner.classList.add("switching");
+          window.setTimeout(function () { stageInner.classList.remove("switching"); }, 230);
+        }
+
+        /* ============================================================
+           Undo (reset only, matching the app's undo reset)
+           ============================================================ */
+        function pushUndo() {
+          undoStack.push({
+            global: copyTransform(state.global),
+            ta: copyTransform(state.ta),
+            tb: copyTransform(state.tb),
+            pivotX: state.pivotX,
+            pivotY: state.pivotY,
+            angle: state.angle
+          });
+          if (undoStack.length > 30) undoStack.shift();
+        }
+
+        function undoReset() {
+          var snap = undoStack.pop();
+          if (!snap) {
+            showToast(t("toast.nothingToUndo"), "");
+            return;
+          }
+          state.global = copyTransform(snap.global);
+          state.ta = copyTransform(snap.ta);
+          state.tb = copyTransform(snap.tb);
+          state.pivotX = snap.pivotX;
+          state.pivotY = snap.pivotY;
+          state.angle = snap.angle;
+          render();
+        }
+
+        /* ============================================================
+           Mode / selection / image operations
+           ============================================================ */
+        function setMode(mode) {
+          if (["single", "compare", "multi"].indexOf(mode) === -1) return;
+          if (state.mode === mode) return;
+          if (mode === "compare") {
+            if (state.selectedId && state.selectedId !== state.aId) state.bId = state.selectedId;
+            if (state.bId === state.aId && images.length > 1) {
+              var other = images.filter(function (im) { return im.id !== state.aId; })[0];
+              if (other) state.bId = other.id;
+            }
+            state.selectedId = state.bId;
+          } else {
+            state.selectedId = state.bId || state.selectedId;
+          }
+          state.mode = mode;
+          state.global = defaultTransform();
+          render({ switch: true });
+        }
+
+        function setCompareMode(mode) {
+          if (mode !== "side" && mode !== "overlay") return;
+          if (state.compareMode === mode) return;
+          state.compareMode = mode;
+          render({ switch: true });
+        }
+
+        function setOperation(op) {
+          if (op !== "sync" && op !== "a" && op !== "b") return;
+          state.operation = op;
+          renderToolbar();
+          applyTransforms();
+          updateLiveValues();
+          scheduleSave();
+        }
+
+        function selectThumb(id, shiftKey) {
+          if (!getImage(id)) return;
+          if (state.mode === "compare") {
+            if (shiftKey) {
+              if (id === state.bId) {
+                var previousA = state.aId;
+                state.aId = state.bId;
+                state.bId = previousA;
+              } else {
+                state.aId = id;
+              }
+            } else if (id !== state.aId) {
+              state.bId = id;
+            } else {
+              showToast(state.lang === "zh" ? "A 是参照图" : "A is the reference", state.lang === "zh" ? "Shift + 点击可替换 A" : "Shift-click to replace A");
+              return;
+            }
+            state.selectedId = state.bId;
+          } else {
+            state.selectedId = id;
+          }
+          state.global = defaultTransform();
+          state.ta = defaultTransform();
+          state.tb = defaultTransform();
+          render({ switch: true });
+        }
+
+        function selectFromList(id, shiftKey) {
+          if (!getImage(id)) return;
+          if (state.mode === "compare") {
+            selectThumb(id, shiftKey);
+            return;
+          }
+          state.selectedId = id;
+          state.global = defaultTransform();
+          render({ switch: true });
+        }
+
+        function swapCompare() {
+          if (state.mode !== "compare") return;
+          var a = state.aId;
+          state.aId = state.bId;
+          state.bId = a;
+          state.selectedId = state.bId;
+          render({ switch: true });
+        }
+
+        function cycleImage(step) {
+          if (state.mode !== "single" || images.length === 0) return;
+          var idx = indexOfId(state.selectedId);
+          if (idx < 0) idx = 0;
+          var next = (idx + step + images.length) % images.length;
+          state.selectedId = images[next].id;
+          state.global = defaultTransform();
+          render({ switch: true });
+        }
+
+        function deleteImage(id) {
+          if (!id) return;
+          var idx = indexOfId(id);
+          if (idx < 0) return;
+          images.splice(idx, 1);
+          if (images.length === 0) {
+            state.aId = null;
+            state.bId = null;
+            state.selectedId = null;
+            state.global = defaultTransform();
+            state.ta = defaultTransform();
+            state.tb = defaultTransform();
+            render({ switch: true });
+            return;
+          }
+          if (state.aId === id) state.aId = images[0].id;
+          if (state.bId === id) {
+            var other = images.filter(function (im) { return im.id !== state.aId; })[0] || images[0];
+            state.bId = other.id;
+          }
+          if (state.selectedId === id) state.selectedId = state.mode === "compare" ? state.bId : images[Math.min(idx, images.length - 1)].id;
+          if (state.mode === "compare" && images.length < 2) {
+            state.mode = "single";
+            state.selectedId = state.bId || images[0].id;
+          }
+          state.global = defaultTransform();
+          state.ta = defaultTransform();
+          state.tb = defaultTransform();
+          render({ switch: true });
+        }
+
+        function deleteActiveImage() {
+          var id = state.mode === "compare" ? state.bId : state.selectedId;
+          if (!id) return;
+          deleteImage(id);
+          showToast(state.lang === "zh" ? "已删除图片" : "Image deleted", images.length + (state.lang === "zh" ? " 张剩余" : " remaining"));
+        }
+
+        function clearAllImages() {
+          images = [];
+          state.aId = null;
+          state.bId = null;
+          state.selectedId = null;
+          state.global = defaultTransform();
+          state.ta = defaultTransform();
+          state.tb = defaultTransform();
+          render({ switch: true });
+          showToast(t("toast.cleared"), "");
+        }
+
+        function restoreSampleImages() {
+          images = sampleImages();
+          state.aId = "a";
+          state.bId = "b";
+          state.selectedId = "b";
+          state.mode = "compare";
+          state.compareMode = "overlay";
+          state.operation = "sync";
+          state.global = defaultTransform();
+          state.ta = defaultTransform();
+          state.tb = defaultTransform();
+          state.pivotX = 0.5;
+          state.pivotY = 0.5;
+          state.angle = 0;
+          render({ switch: true });
+          showToast(t("toast.restored"), images.length + " " + (state.lang === "zh" ? "张" : "images"));
+        }
+
+        /* ============================================================
+           Panel toggles
+           ============================================================ */
+        function setLibraryOpen(open) {
+          state.libraryOpen = Boolean(open);
+          render();
+          if (state.libraryOpen) {
+            window.setTimeout(function () { renderDivider(); moveFilmCursor(); updateCanvasValue(); }, 260);
+          }
+        }
+
+        function toggleLibrary() {
+          setLibraryOpen(!state.libraryOpen);
+        }
+
+        function setInspectorOpen(open) {
+          state.inspectorOpen = Boolean(open);
+          render();
+          if (state.inspectorOpen) {
+            window.setTimeout(function () { renderDivider(); moveFilmCursor(); updateCanvasValue(); }, 260);
+          }
+        }
+
+        function toggleInspector() {
+          setInspectorOpen(!state.inspectorOpen);
+        }
+
+        function setFilmOpen(open) {
+          state.filmOpen = Boolean(open);
+          render();
+          window.setTimeout(function () { moveFilmCursor(); }, 260);
+        }
+
+        function toggleFilmstrip() {
+          setFilmOpen(!state.filmOpen);
+        }
+
+        /* ============================================================
+           Transform actions
+           ============================================================ */
+        function changeCurrentZoom(step) {
+          updateOperationTransform(function (cur) {
+            cur.zoom = clampZoom(cur.zoom + step);
+            return cur;
+          });
+        }
+
+        function resetCurrentTransform() {
+          pushUndo();
+          var key = operationTargetKey();
+          state[key] = defaultTransform();
+          render();
+        }
+
+        function fitCurrentTransform() {
+          pushUndo();
+          updateOperationTransform(function (cur) {
+            cur.zoom = 100;
+            cur.x = 0;
+            cur.y = 0;
+            return cur;
+          });
+        }
+
+        function resetAllTransforms() {
+          pushUndo();
+          state.global = defaultTransform();
+          state.ta = defaultTransform();
+          state.tb = defaultTransform();
+          state.pivotX = 0.5;
+          state.pivotY = 0.5;
+          state.angle = 0;
+          render({ switch: true });
+        }
+
+        function rotateCurrentTransform(degrees) {
+          updateOperationTransform(function (cur) {
+            cur.rotation = normalizeRotation(cur.rotation + degrees);
+            return cur;
+          });
+        }
+
+        function toggleFlip(axis) {
+          updateOperationTransform(function (cur) {
+            if (axis === "x") cur.flipX = !cur.flipX;
+            else cur.flipY = !cur.flipY;
+            return cur;
+          });
+        }
+
+        function zoomAtPointTransform(current, nextZoom, pointerX, pointerY) {
+          if (nextZoom === current.zoom) return current;
+          var ratio = nextZoom / current.zoom;
+          return {
+            zoom: nextZoom,
+            x: pointerX - (pointerX - current.x) * ratio,
+            y: pointerY - (pointerY - current.y) * ratio,
+            rotation: current.rotation,
+            flipX: current.flipX,
+            flipY: current.flipY
+          };
+        }
+
+        function wheelZoom(clientX, clientY, deltaY) {
+          if (state.mode === "multi") return;
+          var s = stageSize();
+          var rect = stageInner.getBoundingClientRect();
+          var scale = rect.width / s.w || 1;
+          var px = (clientX - rect.left) / scale - s.w / 2;
+          var py = (clientY - rect.top) / scale - s.h / 2;
+          updateOperationTransform(function (cur) {
+            var next = clampZoom(cur.zoom + (deltaY < 0 ? 10 : -10));
+            return zoomAtPointTransform(cur, next, px, py);
+          });
+        }
+
+        /* ============================================================
+           Pointer interactions
+           ============================================================ */
+        function startPivotDrag(event, axis) {
+          if (state.mode !== "compare" || state.compareMode !== "overlay") return;
+          event.preventDefault();
+          event.stopPropagation();
+          stage.classList.add("is-dragging");
+          var rect = stageInner.getBoundingClientRect();
+          var startX = event.clientX;
+          var startY = event.clientY;
+          var p0x = state.pivotX;
+          var p0y = state.pivotY;
+
+          function onMove(ev) {
+            if (axis === "x") state.pivotX = clamp(p0x + (ev.clientX - startX) / rect.width, 0.01, 0.99);
+            else state.pivotY = clamp(p0y + (ev.clientY - startY) / rect.height, 0.01, 0.99);
+            renderDivider();
+            scheduleSave();
+          }
+
+          function stop() {
+            stage.classList.remove("is-dragging");
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", stop);
+            window.removeEventListener("pointercancel", stop);
+            scheduleSave();
+          }
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", stop);
+          window.addEventListener("pointercancel", stop);
+        }
+
+        function startRotateDrag(event) {
+          if (state.mode !== "compare" || state.compareMode !== "overlay") return;
+          event.preventDefault();
+          event.stopPropagation();
+          stage.classList.add("is-rotating");
+          var startY = event.clientY;
+          var startAngle = state.angle;
+
+          function onMove(ev) {
+            var dy = ev.clientY - startY;
+            var factor = ev.shiftKey ? 0.1 : 0.5;
+            state.angle = normalizeAngle(startAngle + dy * factor);
+            renderDivider();
+            scheduleSave();
+          }
+
+          function stop() {
+            stage.classList.remove("is-rotating");
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", stop);
+            window.removeEventListener("pointercancel", stop);
+            scheduleSave();
+          }
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", stop);
+          window.addEventListener("pointercancel", stop);
+        }
+
+        function startPan(event) {
+          if (state.mode === "multi" || images.length === 0) return;
+          if (event.button !== 0) return;
+          event.preventDefault();
+          var rect = stageInner.getBoundingClientRect();
+          var scale = rect.width / stageInner.clientWidth || 1;
+          var startX = event.clientX;
+          var startY = event.clientY;
+          var key = operationTargetKey();
+          var p0x = state[key].x;
+          var p0y = state[key].y;
+          stageInner.classList.add("is-panning");
+
+          function onMove(ev) {
+            updateOperationTransform(function (cur) {
+              cur.x = p0x + (ev.clientX - startX) / scale;
+              cur.y = p0y + (ev.clientY - startY) / scale;
+              return cur;
+            });
+          }
+
+          function stop() {
+            stageInner.classList.remove("is-panning");
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", stop);
+            window.removeEventListener("pointercancel", stop);
+            scheduleSave();
+          }
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", stop);
+          window.addEventListener("pointercancel", stop);
+        }
+
+        stageInner.addEventListener("pointerdown", function (event) {
+          if (state.mode === "multi" || images.length === 0) return;
+          if (event.target.closest(".multi-item") || event.target.closest(".empty-state")) return;
+          if (event.target.closest(".divider-handle") || event.target.closest(".divider-arc")) return;
+
+          var overlay = state.mode === "compare" && state.compareMode === "overlay";
+
+          if (event.button === 1) {
+            if (!overlay) return;
+            event.preventDefault();
+            var rect = stageInner.getBoundingClientRect();
+            state.pivotX = clamp((event.clientX - rect.left) / rect.width, 0.01, 0.99);
+            state.pivotY = clamp((event.clientY - rect.top) / rect.height, 0.01, 0.99);
+            renderDivider();
+            startPivotDrag(event, event.shiftKey ? "y" : "x");
+            return;
+          }
+
+          if (event.button !== 0) return;
+
+          if (overlay && (event.ctrlKey || event.metaKey)) {
+            startRotateDrag(event);
+            return;
+          }
+
+          startPan(event);
+        });
+
+        stageInner.addEventListener("auxclick", function (event) {
+          if (event.button === 1) event.preventDefault();
+        });
+
+        dividerHandle.addEventListener("pointerdown", function (event) {
+          if (event.button !== 0 && event.button !== 1) return;
+          startPivotDrag(event, event.shiftKey ? "y" : "x");
+        });
+        arcTop.addEventListener("pointerdown", function (event) {
+          if (event.button !== 0) return;
+          startRotateDrag(event);
+        });
+        arcBottom.addEventListener("pointerdown", function (event) {
+          if (event.button !== 0) return;
+          startRotateDrag(event);
+        });
+
+        stageInner.addEventListener("wheel", function (event) {
+          if (state.mode === "multi") return;
+          event.preventDefault();
+          wheelZoom(event.clientX, event.clientY, event.deltaY);
+        }, { passive: false });
+
+        /* ============================================================
+           Click handlers
+           ============================================================ */
+        viewButtons.forEach(function (button) {
+          button.addEventListener("click", function () { setMode(button.dataset.mode); });
+        });
+
+        cmpButtons.forEach(function (button) {
+          button.addEventListener("click", function () { setCompareMode(button.getAttribute("data-cmp")); });
+        });
+        opButtons.forEach(function (button) {
+          button.addEventListener("click", function () { setOperation(button.getAttribute("data-op")); });
+        });
+
+        zoomOutBtn.addEventListener("click", function () { changeCurrentZoom(-10); });
+        zoomInBtn.addEventListener("click", function () { changeCurrentZoom(10); });
+        zoomValue.addEventListener("click", resetCurrentTransform);
+        infoToggle.addEventListener("click", function () { state.showInfo = !state.showInfo; render(); });
+        fitBtn.addEventListener("click", fitCurrentTransform);
+        resetBtn.addEventListener("click", resetCurrentTransform);
+        flipHBtn.addEventListener("click", function () { toggleFlip("x"); });
+        flipVBtn.addEventListener("click", function () { toggleFlip("y"); });
+        rotCcwBtn.addEventListener("click", function () { rotateCurrentTransform(-90); });
+        rotCwBtn.addEventListener("click", function () { rotateCurrentTransform(90); });
+        resetAllBtn.addEventListener("click", resetAllTransforms);
+
+        importBtn.addEventListener("click", function () { fileInput.click(); });
+        $("emptyImportBtn").addEventListener("click", function () { fileInput.click(); });
+        exportBtn.addEventListener("click", exportPng);
+        $("restoreBtn").addEventListener("click", restoreSampleImages);
+
+        libToggle.addEventListener("click", toggleLibrary);
+        $("filmLibBtn").addEventListener("click", toggleLibrary);
+        $("libClose").addEventListener("click", function () { setLibraryOpen(false); });
+        libSearch.addEventListener("input", function () { renderLibrary(); });
+
+        inspTopToggle.addEventListener("click", toggleInspector);
+        inspCloseBtn.addEventListener("click", function () { setInspectorOpen(false); });
+        inspReopen.addEventListener("click", function () { setInspectorOpen(true); });
+        inspDeleteBtn.addEventListener("click", deleteActiveImage);
+
+        $("filmCollapseBtn").addEventListener("click", function () { setFilmOpen(false); });
+        $("filmExpandBtn").addEventListener("click", function () { setFilmOpen(true); });
+
+        themeBtn.addEventListener("click", toggleTheme);
+        langBtn.addEventListener("click", toggleLanguage);
+
+        clearBtn.addEventListener("click", function () {
+          if (images.length === 0) return;
+          $("clearBody").textContent = t("clear.body").replace("{n}", String(images.length));
+          dialogs.clear.showModal();
+        });
+        $("clearConfirmBtn").addEventListener("click", function () {
+          dialogs.clear.close();
+          clearAllImages();
+        });
+
+        settingsBtn.addEventListener("click", function () { openSettings(); });
+        aboutBtn.addEventListener("click", function () { dialogs.about.showModal(); });
+        $("aboutUpdateBtn").addEventListener("click", function () {
+          showToast(t("toast.latest"), "v1.3.0-team.11");
+        });
+
+        $("setThemeSeg").addEventListener("click", function (event) {
+          var btn = event.target.closest("[data-theme-pref]");
+          if (btn) setThemePref(btn.getAttribute("data-theme-pref"));
+        });
+        $("setLangSeg").addEventListener("click", function (event) {
+          var btn = event.target.closest("[data-lang]");
+          if (btn) setLanguage(btn.getAttribute("data-lang"));
+        });
+        $("setMotionBtn").addEventListener("click", function () {
+          setMotion(state.motion === "full" ? "reduced" : "full");
+        });
+
+        document.querySelectorAll("[data-close]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var d = $(btn.getAttribute("data-close"));
+            if (d && d.open) d.close();
+          });
+        });
+        Object.keys(dialogs).forEach(function (key) {
+          var d = dialogs[key];
+          d.addEventListener("click", function (event) {
+            if (event.target === d) d.close();
+          });
+        });
+
+        function openSettings() {
+          renderSettingsState();
+          dialogs.settings.showModal();
+        }
+
+        /* ============================================================
+           Filmstrip: click, context menu, drag reorder
+           ============================================================ */
+        thumbs.addEventListener("click", function (event) {
+          var button = event.target.closest(".thumb");
+          if (!button) return;
+          if (suppressClickSelect) {
+            suppressClickSelect = false;
+            return;
+          }
+          selectThumb(button.dataset.id, event.shiftKey);
+        });
+
+        thumbs.addEventListener("contextmenu", function (event) {
+          var button = event.target.closest(".thumb");
+          if (!button) return;
+          event.preventDefault();
+          contextTargetId = button.dataset.id;
+          var compare = state.mode === "compare";
+          ctxMenu.querySelector('[data-ctx="setA"]').style.display = compare ? "flex" : "none";
+          ctxMenu.querySelector('[data-ctx="setB"]').style.display = compare ? "flex" : "none";
+          openContextMenu(event.clientX, event.clientY);
+        });
+
+        function openContextMenu(x, y) {
+          ctxMenu.classList.add("is-open");
+          var w = 180;
+          var h = ctxMenu.offsetHeight || 150;
+          ctxMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + "px";
+          ctxMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + "px";
+        }
+
+        function closeContextMenu() {
+          ctxMenu.classList.remove("is-open");
+        }
+
+        window.addEventListener("pointerdown", function (event) {
+          if (ctxMenu.classList.contains("is-open") && !ctxMenu.contains(event.target)) closeContextMenu();
+        }, true);
+        window.addEventListener("keydown", function (event) {
+          if (event.key === "Escape") closeContextMenu();
+        });
+        window.addEventListener("blur", closeContextMenu);
+        window.addEventListener("resize", closeContextMenu);
+        ctxMenu.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+
+        ctxMenu.addEventListener("click", function (event) {
+          var item = event.target.closest("[data-ctx]");
+          if (!item) return;
+          var action = item.getAttribute("data-ctx");
+          var id = contextTargetId;
+          closeContextMenu();
+          if (!id || !getImage(id)) return;
+
+          if (action === "setA") {
+            if (state.mode !== "compare") return;
+            if (id === state.bId) {
+              var old = state.aId;
+              state.aId = state.bId;
+              state.bId = old;
+            } else {
+              state.aId = id;
+            }
+            state.selectedId = state.bId;
+            state.global = defaultTransform();
+            state.ta = defaultTransform();
+            state.tb = defaultTransform();
+            render({ switch: true });
+          } else if (action === "setB") {
+            if (state.mode === "compare") {
+              if (id === state.aId) {
+                showToast(state.lang === "zh" ? "A 是参照图" : "A is the reference", state.lang === "zh" ? "Shift + 点击可替换 A" : "Shift-click to replace A");
+                return;
+              }
+              state.bId = id;
+              state.selectedId = id;
+            } else {
+              state.selectedId = id;
+            }
+            state.global = defaultTransform();
+            state.ta = defaultTransform();
+            state.tb = defaultTransform();
+            render({ switch: true });
+          } else if (action === "rename") {
+            var img = getImage(id);
+            if (!img) return;
+            renameTargetId = id;
+            var input = $("renameInput");
+            input.value = img.name;
+            dialogs.rename.showModal();
+            setTimeout(function () { input.focus(); input.select(); }, 30);
+          } else if (action === "delete") {
+            deleteImage(id);
+            showToast(state.lang === "zh" ? "已删除图片" : "Image deleted", "");
+          }
+        });
+
+        $("renameSaveBtn").addEventListener("click", function () {
+          var input = $("renameInput");
+          var value = input.value.trim();
+          var img = getImage(renameTargetId);
+          if (img && value) {
+            img.name = value;
+            dialogs.rename.close();
+            render();
+            showToast(t("toast.renamed"), value);
+          }
+        });
+        $("renameInput").addEventListener("keydown", function (event) {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            $("renameSaveBtn").click();
+          }
+        });
+
+        // drag reorder in filmstrip
+        thumbs.addEventListener("dragstart", function (event) {
+          var button = event.target.closest(".thumb");
+          if (!button) return;
+          dragId = button.dataset.id;
+          suppressClickSelect = true;
+          try {
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", dragId);
+          } catch (err) { /* ignore */ }
+        });
+        thumbs.addEventListener("dragover", function (event) {
+          var button = event.target.closest(".thumb");
+          if (!button || !dragId || button.dataset.id === dragId) return;
+          event.preventDefault();
+          var rect = button.getBoundingClientRect();
+          var after = event.clientX > rect.left + rect.width / 2;
+          var items = thumbs.querySelectorAll(".thumb");
+          for (var i = 0; i < items.length; i++) items[i].classList.remove("drop-before", "drop-after");
+          button.classList.add(after ? "drop-after" : "drop-before");
+        });
+        thumbs.addEventListener("drop", function (event) {
+          var button = event.target.closest(".thumb");
+          if (!button || !dragId) return;
+          event.preventDefault();
+          var targetId = button.dataset.id;
+          var rect = button.getBoundingClientRect();
+          var after = event.clientX > rect.left + rect.width / 2;
+          reorderImage(dragId, targetId, after);
+          dragId = null;
+        });
+        thumbs.addEventListener("dragend", function () {
+          dragId = null;
+          setTimeout(function () { suppressClickSelect = false; }, 0);
+          var items = thumbs.querySelectorAll(".thumb");
+          for (var i = 0; i < items.length; i++) items[i].classList.remove("drop-before", "drop-after");
+          render();
+        });
+
+        function reorderImage(sourceId, targetId, after) {
+          var from = indexOfId(sourceId);
+          var to = indexOfId(targetId);
+          if (from < 0 || to < 0 || from === to) return;
+          var moved = images.splice(from, 1)[0];
+          to = indexOfId(targetId);
+          images.splice(to + (after ? 1 : 0), 0, moved);
+          render();
+        }
+
+        libList.addEventListener("click", function (event) {
+          var item = event.target.closest(".lib-item");
+          if (!item) return;
+          selectFromList(item.dataset.id, event.shiftKey);
+        });
+
+        multiGrid.addEventListener("click", function (event) {
+          var button = event.target.closest(".multi-item");
+          if (!button) return;
+          state.selectedId = button.dataset.id;
+          state.mode = "single";
+          state.global = defaultTransform();
+          render({ switch: true });
+        });
+
+        /* ============================================================
+           Import
+           ============================================================ */
+        fileInput.addEventListener("change", function () {
+          if (fileInput.files && fileInput.files.length) addFiles(fileInput.files);
+        });
+
+        function formatModified(ts) {
+          if (!ts) return SAMPLE_TIME;
+          var d = new Date(ts);
+          if (isNaN(d.getTime())) return SAMPLE_TIME;
+          function p(n) { return (n < 10 ? "0" : "") + n; }
+          return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+        }
+
+        function addFiles(fileList) {
+          var files = Array.prototype.slice.call(fileList).filter(function (f) { return f.type.indexOf("image/") === 0; });
+          if (!files.length) {
+            showToast(state.lang === "zh" ? "没有可导入的图片" : "No importable images", "");
+            fileInput.value = "";
+            return;
+          }
+          var pending = files.length;
+          var added = 0;
+          var lastId = null;
+
+          files.forEach(function (file) {
+            var url = URL.createObjectURL(file);
+            var probe = new Image();
+            probe.onload = function () {
+              if (!probe.naturalWidth || !probe.naturalHeight) {
+                URL.revokeObjectURL(url);
+                finish();
+                return;
+              }
+              var image = {
+                id: "import-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+                name: file.name,
+                src: url,
+                thumb: url,
+                width: probe.naturalWidth,
+                height: probe.naturalHeight,
+                size: file.size,
+                format: (file.type.split("/")[1] || "IMG").toUpperCase(),
+                modified: formatModified(file.lastModified)
+              };
+              images.push(image);
+              added += 1;
+              lastId = image.id;
+              finish();
+            };
+            probe.onerror = function () {
+              URL.revokeObjectURL(url);
+              finish();
+            };
+            probe.src = url;
+          });
+
+          function finish() {
+            pending -= 1;
+            if (pending > 0) return;
+            if (lastId) {
+              if (state.mode === "compare") {
+                state.bId = lastId;
+                state.selectedId = lastId;
+              } else {
+                state.selectedId = lastId;
+                if (state.mode !== "single" && state.mode !== "multi") state.mode = "single";
+              }
+              state.global = defaultTransform();
+              state.ta = defaultTransform();
+              state.tb = defaultTransform();
+              firstCursorPlacement = false;
+              render({ switch: true });
+              showToast(state.lang === "zh" ? "已导入 " + added + " 张图片" : added + " images imported", images.length + (state.lang === "zh" ? " 张在图集中" : " in the set"));
+            } else {
+              showToast(state.lang === "zh" ? "导入失败" : "Import failed", state.lang === "zh" ? "这些文件不是可读取的图片" : "Files are not readable images");
+            }
+            fileInput.value = "";
+          }
+        }
+
+        /* ============================================================
+           Export
+           ============================================================ */
+        function drawChip(ctx, text, x, y, w, h, bg, color, alignRight) {
+          var left = alignRight ? x - w : x;
+          ctx.fillStyle = bg;
+          if (typeof ctx.roundRect === "function") {
+            ctx.beginPath();
+            ctx.roundRect(left, y, w, h, 4);
+            ctx.fill();
+          } else {
+            ctx.fillRect(left, y, w, h);
+          }
+          ctx.fillStyle = color;
+          ctx.font = "600 " + Math.round(h * 0.62) + 'px Inter, "Segoe UI", "Microsoft YaHei", sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, left + w / 2, y + h / 2 + 1);
+        }
+
+        function lineSegInRect(w, h, a, b, c) {
+          var n2 = a * a + b * b;
+          if (n2 < 1e-12) return [];
+          var p0 = { x: (-a * c) / n2, y: (-b * c) / n2 };
+          var dir = { x: b, y: -a };
+          var tMin = -Infinity;
+          var tMax = Infinity;
+          var axes = [
+            { p: p0.x, d: dir.x, max: w },
+            { p: p0.y, d: dir.y, max: h }
+          ];
+          for (var i = 0; i < 2; i++) {
+            var ax = axes[i];
+            if (Math.abs(ax.d) < 1e-12) {
+              if (ax.p < 0 || ax.p > ax.max) return [];
+            } else {
+              var t1 = (0 - ax.p) / ax.d;
+              var t2 = (ax.max - ax.p) / ax.d;
+              tMin = Math.max(tMin, Math.min(t1, t2));
+              tMax = Math.min(tMax, Math.max(t1, t2));
+            }
+          }
+          if (tMin > tMax) return [];
+          return [
+            { x: p0.x + tMin * dir.x, y: p0.y + tMin * dir.y },
+            { x: p0.x + tMax * dir.x, y: p0.y + tMax * dir.y }
+          ];
+        }
+
+        function drawTransformed(ctx, img, transform, stageFit, iw, ih, offsetX) {
+          ctx.save();
+          ctx.translate(offsetX + iw / 2, ih / 2);
+          ctx.translate(transform.x / stageFit, transform.y / stageFit);
+          ctx.scale(transform.zoom / 100, transform.zoom / 100);
+          ctx.rotate((transform.rotation * Math.PI) / 180);
+          ctx.scale(transform.flipX ? -1 : 1, transform.flipY ? -1 : 1);
+          ctx.drawImage(img, -iw / 2, -ih / 2, iw, ih);
+          ctx.restore();
+        }
+
+        function exportPng() {
+          if (state.mode !== "compare" || images.length < 2) return;
+          var a = getImage(state.aId);
+          var b = getImage(state.bId);
+          if (!a || !b || !imgA.complete || !imgB.complete || !imgA.naturalWidth || !imgB.naturalWidth) {
+            showToast(state.lang === "zh" ? "图片尚未就绪" : "Images not ready", state.lang === "zh" ? "请稍候再试" : "Try again in a moment");
+            return;
+          }
+          var iw = imgB.naturalWidth;
+          var ih = imgB.naturalHeight;
+          var s = stageSize();
+          var W = s.w;
+          var H = s.h;
+          var fit = Math.min(W / iw, H / ih);
+          var out = document.createElement("canvas");
+          var ctx = out.getContext("2d");
+          if (!ctx) return;
+          var filename = "pier-golden-split-" + Math.round(splitPercent()) + ".png";
+
+          if (state.compareMode === "side") {
+            out.width = iw * 2;
+            out.height = ih;
+            var paneFit = Math.min((W / 2) / iw, H / ih);
+            drawTransformed(ctx, imgA, finalA(), paneFit, iw, ih, 0);
+            drawTransformed(ctx, imgB, finalB(), paneFit, iw, ih, iw);
+            ctx.fillStyle = "#c8f53f";
+            ctx.fillRect(iw - 1, 0, 2, ih);
+            var padS = Math.round(iw * 0.016);
+            var cwS = Math.round(iw * 0.03);
+            var chS = Math.round(iw * 0.024);
+            drawChip(ctx, "A", padS, padS, cwS, chS, "#c8f53f", "#0b1200", false);
+            drawChip(ctx, "B", iw + iw - padS, padS, cwS, chS, "rgba(8,8,10,0.62)", "#f4f5f6", true);
+            filename = "pier-golden-side-by-side.png";
+          } else {
+            out.width = iw;
+            out.height = ih;
+            drawTransformed(ctx, imgB, finalB(), fit, iw, ih, 0);
+
+            var ox = (W - iw * fit) / 2;
+            var oy = (H - ih * fit) / 2;
+            var th = (state.angle * Math.PI) / 180;
+            var nx = Math.cos(th);
+            var ny = Math.sin(th);
+            var px = state.pivotX * W;
+            var py = state.pivotY * H;
+            var aCoef = nx * fit;
+            var bCoef = ny * fit;
+            var cCoef = nx * (px - ox) + ny * (py - oy);
+            var poly = clipRectByHalfPlane(iw, ih, aCoef, bCoef, cCoef);
+            if (poly.length >= 3) {
+              ctx.save();
+              ctx.beginPath();
+              poly.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
+              ctx.closePath();
+              ctx.clip();
+              drawTransformed(ctx, imgA, finalA(), fit, iw, ih, 0);
+              ctx.restore();
+            }
+            var seg = lineSegInRect(iw, ih, aCoef, bCoef, -cCoef);
+            if (seg.length === 2) {
+              ctx.strokeStyle = "#c8f53f";
+              ctx.lineWidth = Math.max(2, Math.round(iw / 600));
+              ctx.beginPath();
+              ctx.moveTo(seg[0].x, seg[0].y);
+              ctx.lineTo(seg[1].x, seg[1].y);
+              ctx.stroke();
+            }
+            var pad = Math.round(iw * 0.016);
+            var cw = Math.round(iw * 0.03);
+            var ch = Math.round(iw * 0.024);
+            drawChip(ctx, "A", pad, pad, cw, ch, "#c8f53f", "#0b1200", false);
+            drawChip(ctx, "B", iw - pad, pad, cw, ch, "rgba(8,8,10,0.62)", "#f4f5f6", true);
+          }
+
+          out.toBlob(function (blob) {
+            if (!blob) {
+              showToast(state.lang === "zh" ? "导出失败" : "Export failed", state.lang === "zh" ? "浏览器未能生成 PNG" : "Browser could not create PNG");
+              return;
+            }
+            var url = URL.createObjectURL(blob);
+            var link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+            showToast(t("toast.exported"), filename + " · " + out.width + " × " + out.height);
+          }, "image/png");
+        }
+
+        /* ============================================================
+           Keyboard shortcuts (matches the app contract)
+           ============================================================ */
+        window.addEventListener("keydown", function (event) {
+          if (isEditable(event.target)) return;
+          if (anyDialogOpen()) return;
+
+          var key = event.key.toLowerCase();
+          var modified = event.ctrlKey || event.metaKey;
+
+          if (modified && key === ",") {
+            event.preventDefault();
+            openSettings();
+            return;
+          }
+          if (modified && event.shiftKey && key === "b") {
+            event.preventDefault();
+            toggleInspector();
+            return;
+          }
+          if (modified && !event.shiftKey && key === "b") {
+            event.preventDefault();
+            toggleLibrary();
+            return;
+          }
+          if (modified && key === "f") {
+            event.preventDefault();
+            if (!state.libraryOpen) setLibraryOpen(true);
+            window.setTimeout(function () { libSearch.focus(); libSearch.select(); }, 60);
+            return;
+          }
+          if (modified && key === "z") {
+            event.preventDefault();
+            undoReset();
+            return;
+          }
+          if (modified && key === "m") {
+            event.preventDefault();
+            resetAllTransforms();
+            return;
+          }
+          if (modified && key === "q") {
+            event.preventDefault();
+            changeCurrentZoom(-10);
+            return;
+          }
+          if (modified && event.shiftKey && key === "e") {
+            event.preventDefault();
+            showToast(t("toast.gif"), "Ctrl+Shift+E");
+            return;
+          }
+          if (modified && key === "e") {
+            event.preventDefault();
+            if (state.mode === "compare") {
+              if (!event.repeat) exportPng();
+            } else {
+              changeCurrentZoom(10);
+            }
+            return;
+          }
+          if (modified && key === "r") {
+            event.preventDefault();
+            rotateCurrentTransform(event.altKey ? -90 : event.shiftKey ? 45 : 180);
+            return;
+          }
+          if (event.altKey && key === "r") {
+            event.preventDefault();
+            rotateCurrentTransform(-90);
+            return;
+          }
+          if (modified || event.altKey) {
+            if (key === "d") {
+              event.preventDefault();
+              toggleFlip("y");
+            }
+            return;
+          }
+
+          if (event.key === "?") {
+            event.preventDefault();
+            dialogs.help.showModal();
+            return;
+          }
+          if (event.shiftKey && key === "c") {
+            event.preventDefault();
+            cycleImage(-1);
+            return;
+          }
+          if (event.shiftKey && key === "r") {
+            event.preventDefault();
+            rotateCurrentTransform(45);
+            return;
+          }
+
+          if (event.key === " ") {
+            if (event.repeat) {
+              event.preventDefault();
+              return;
+            }
+            if (isButtonLike(event.target)) return;
+            event.preventDefault();
+            toggleFilmstrip();
+            return;
+          }
+          if (event.key === "Tab") {
+            if (event.shiftKey) return;
+            event.preventDefault();
+            state.showInfo = !state.showInfo;
+            render();
+            return;
+          }
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            if (state.mode === "single") {
+              event.preventDefault();
+              cycleImage(event.key === "ArrowRight" ? 1 : -1);
+              return;
+            }
+            if (state.mode === "compare" && state.compareMode === "overlay") {
+              event.preventDefault();
+              var stepX = event.shiftKey ? 0.05 : 0.01;
+              state.pivotX = clamp(state.pivotX + (event.key === "ArrowRight" ? stepX : -stepX), 0.01, 0.99);
+              renderDivider();
+              scheduleSave();
+            }
+            return;
+          }
+          if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+            if (state.mode === "compare" && state.compareMode === "overlay") {
+              event.preventDefault();
+              var stepY = event.shiftKey ? 0.05 : 0.01;
+              state.pivotY = clamp(state.pivotY + (event.key === "ArrowDown" ? stepY : -stepY), 0.01, 0.99);
+              renderDivider();
+              scheduleSave();
+            }
+            return;
+          }
+          if (event.shiftKey) return;
+
+          if (key === "1") { event.preventDefault(); setMode("single"); return; }
+          if (key === "2") {
+            event.preventDefault();
+            state.compareMode = "overlay";
+            if (state.mode === "compare") render({ switch: true });
+            else setMode("compare");
+            return;
+          }
+          if (key === "3") { event.preventDefault(); setMode("multi"); return; }
+          if (key === "v") {
+            if (state.mode === "compare") {
+              event.preventDefault();
+              setCompareMode(state.compareMode === "side" ? "overlay" : "side");
+            }
+            return;
+          }
+          if (key === "r") { event.preventDefault(); rotateCurrentTransform(90); return; }
+          if (key === "d") { event.preventDefault(); toggleFlip("x"); return; }
+          if (key === "f") { event.preventDefault(); fitCurrentTransform(); return; }
+          if (key === "0") { event.preventDefault(); resetCurrentTransform(); return; }
+          if (key === "c") {
+            if (state.mode === "compare") {
+              event.preventDefault();
+              swapCompare();
+            } else if (state.mode === "single") {
+              event.preventDefault();
+              cycleImage(1);
+            }
+            return;
+          }
+          if (key === "t") { event.preventDefault(); toggleTheme(); return; }
+        });
+
+        /* ============================================================
+           Persistence
+           ============================================================ */
+        function scheduleSave() {
+          window.clearTimeout(saveTimer);
+          saveTimer = window.setTimeout(saveSession, 140);
+        }
+
+        function saveSession() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              mode: state.mode,
+              compareMode: state.compareMode,
+              operation: state.operation,
+              aId: state.aId,
+              bId: state.bId,
+              selectedId: state.selectedId,
+              pivotX: state.pivotX,
+              pivotY: state.pivotY,
+              angle: state.angle,
+              global: state.global,
+              ta: state.ta,
+              tb: state.tb,
+              showInfo: state.showInfo,
+              filmOpen: state.filmOpen,
+              libraryOpen: state.libraryOpen,
+              inspectorOpen: state.inspectorOpen,
+              lang: state.lang,
+              themePref: state.themePref,
+              motion: state.motion
+            }));
+          } catch (err) { /* storage unavailable */ }
+        }
+
+        function readTransform(value, fallback) {
+          if (!value || typeof value !== "object") return fallback;
+          var zoom = typeof value.zoom === "number" && isFinite(value.zoom) ? clampZoom(value.zoom) : fallback.zoom;
+          var x = typeof value.x === "number" && isFinite(value.x) ? value.x : fallback.x;
+          var y = typeof value.y === "number" && isFinite(value.y) ? value.y : fallback.y;
+          var rotation = typeof value.rotation === "number" && isFinite(value.rotation) ? normalizeRotation(value.rotation) : fallback.rotation;
+          return { zoom: zoom, x: x, y: y, rotation: rotation, flipX: Boolean(value.flipX), flipY: Boolean(value.flipY) };
+        }
+
+        function restoreSession() {
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            var saved = JSON.parse(raw);
+            if (!saved || typeof saved !== "object") return;
+            var ids = {};
+            images.forEach(function (im) { ids[im.id] = true; });
+            if (["single", "compare", "multi"].indexOf(saved.mode) !== -1) state.mode = saved.mode;
+            if (saved.compareMode === "side" || saved.compareMode === "overlay") state.compareMode = saved.compareMode;
+            if (["sync", "a", "b"].indexOf(saved.operation) !== -1) state.operation = saved.operation;
+            if (ids[saved.aId]) state.aId = saved.aId;
+            if (ids[saved.bId]) state.bId = saved.bId;
+            if (ids[saved.selectedId]) state.selectedId = saved.selectedId;
+            if (typeof saved.pivotX === "number" && isFinite(saved.pivotX)) state.pivotX = clamp(saved.pivotX, 0.01, 0.99);
+            if (typeof saved.pivotY === "number" && isFinite(saved.pivotY)) state.pivotY = clamp(saved.pivotY, 0.01, 0.99);
+            if (typeof saved.angle === "number" && isFinite(saved.angle)) state.angle = normalizeAngle(saved.angle);
+            state.global = readTransform(saved.global, defaultTransform());
+            state.ta = readTransform(saved.ta, defaultTransform());
+            state.tb = readTransform(saved.tb, defaultTransform());
+            if (typeof saved.showInfo === "boolean") state.showInfo = saved.showInfo;
+            if (typeof saved.filmOpen === "boolean") state.filmOpen = saved.filmOpen;
+            if (typeof saved.libraryOpen === "boolean") state.libraryOpen = saved.libraryOpen;
+            if (typeof saved.inspectorOpen === "boolean") state.inspectorOpen = saved.inspectorOpen;
+            if (saved.lang === "zh" || saved.lang === "en") state.lang = saved.lang;
+            if (["dark", "light", "system"].indexOf(saved.themePref) !== -1) state.themePref = saved.themePref;
+            if (saved.motion === "full" || saved.motion === "reduced") state.motion = saved.motion;
+          } catch (err) { /* ignore malformed state */ }
+        }
+
+        /* ============================================================
+           Fit / resize
+           ============================================================ */
+        function fit() {
+          var scale = Math.min(window.innerWidth / 1440, window.innerHeight / 900);
+          if (!isFinite(scale) || scale <= 0) scale = 1;
+          root.style.setProperty("--fit", String(Math.min(scale, 1)));
+        }
+
+        window.addEventListener("resize", function () {
+          fit();
+          renderDivider();
+          moveFilmCursor();
+          moveUnderline();
+        });
+
+        if (typeof ResizeObserver !== "undefined") {
+          var ro = new ResizeObserver(function () {
+            if (!hasRendered) return;
+            renderDivider();
+            moveFilmCursor();
+            moveUnderline();
+            updateCanvasValue();
+          });
+          ro.observe(stageInner);
+        }
+
+        /* ============================================================
+           Init
+           ============================================================ */
+        function init() {
+          fit();
+          restoreSession();
+          var params = new URLSearchParams(location.search);
+          if (params.get("theme") === "light") state.themePref = "light";
+          if (params.get("theme") === "dark") state.themePref = "dark";
+          if (params.get("lang") === "en") state.lang = "en";
+          if (params.get("lang") === "zh") state.lang = "zh";
+          var paramMode = params.get("mode");
+          if (paramMode === "single" || paramMode === "compare" || paramMode === "multi") state.mode = paramMode;
+          var paramCmp = params.get("cmp");
+          if (paramCmp === "side" || paramCmp === "overlay") state.compareMode = paramCmp;
+
+          root.classList.toggle("reduce-motion", state.motion === "reduced");
+          applyI18n();
+          applyTheme(false);
+          renderHelpGrids();
+          hasRendered = true;
+          render();
+          window.setTimeout(function () { root.classList.remove("entry"); }, 800);
+        }
+
+        init();
+      })();
+    </script>
+  </body>
+</html>

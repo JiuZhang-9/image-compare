@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "project": "Image Compare",
+  "brief": "桌面端图片对比工具的 UI 重做方向探索（1440×900 横屏）：同一组 A/B 图片、7 张图集、50% 分隔线、检查器与底部胶片条，比较三个差异化的视觉方向；每个方向都提供明/暗双主题。",
+  "round": "02",
+  "lang": "zh",
+  "nativeViewport": "1440x900",
+  "candidates": [
+    {
+      "id": "baseline",
+      "name": "现状 · 对比工作台",
+      "baseline": true,
+      "kind": "image",
+      "source": "baseline-current.png",
+      "concept": "以图像为中心的工作台，保留顶栏分段控件、右侧检查器与底部胶片条。",
+      "typography": "Inter / Segoe UI / Microsoft YaHei，12–20px；琥珀强调色。",
+      "palette": [
+        "#0E0F11",
+        "#17191D",
+        "#D99A4E",
+        "#E6E7E9"
+      ],
+      "traits": [
+        "顶栏 48px",
+        "右侧检查器 260px",
+        "底部胶片条 96px",
+        "琥珀色强调",
+        "6px 圆角按钮"
+      ]
+    },
+    {
+      "id": "a-hairline",
+      "name": "A · 发丝仪器",
+      "source": "a-hairline.html",
+      "interactive": true,
+      "concept": "界面退成 1px 发丝线，图像是唯一有重量的东西；像操作一台精密光学检测仪。",
+      "typography": "Inter 400/500/600，12–16px；数据与读数用 Consolas 等宽数字；标题 13px 收紧。",
+      "palette": [
+        "#070708",
+        "#0B0B0D",
+        "#C8F53F",
+        "#ECEDEE",
+        "#F2F2EE",
+        "#557000"
+      ],
+      "traits": [
+        "完整保留原版顶栏：导入/图库/检查器/清空/主题/EN/设置/关于 + 导出",
+        "完整保留画布工具栏：左右/重叠对比、操作对象 同步/调整A/调整B、缩放与适应/复位/镜像/旋转",
+        "酸性青柠色分隔线与 50.0% 读数 + 顶部百分比标尺",
+        "A/B 信息卡含文件名与 7 项元数据；检查器头部保留删除/关闭",
+        "底部胶片条含图库/收起按钮与选中裁剪框滑移动效"
+      ]
+    },
+    {
+      "id": "b-drafting",
+      "name": "B · 制图台",
+      "source": "b-drafting.html",
+      "interactive": true,
+      "concept": "把对比变成一次工程测绘：图像放在带标尺的制图台上，分隔线是有刻度的尺寸线。",
+      "typography": "Bahnschrift（DIN）标题 13–24px；Segoe UI 正文 12–13px；Consolas 数据 11.5px。",
+      "palette": [
+        "#070B12",
+        "#7B9CFF",
+        "#3457FF",
+        "#EFEDE6",
+        "#1F43D9"
+      ],
+      "traits": [
+        "左侧 56px 竖向编号模式栏",
+        "顶部/左侧像素标尺 + 四角套准线",
+        "蓝色尺寸线分隔与菱形手柄",
+        "规格表式 A/B 对照检查器",
+        "编号帧索引底栏"
+      ]
+    },
+    {
+      "id": "c-darkroom",
+      "name": "C · 暗房印样",
+      "source": "c-darkroom.html",
+      "interactive": true,
+      "concept": "像摄影师的暗房工作台：黑场里只有底片和一张被红笔圈出的选择，其余收进纸边注记。",
+      "typography": "Georgia / Bodoni 系衬线（数字与英文）+ SimSun 中文衬线；标题 86px 斜体数字；注记 14–27px；数据 Consolas 11.5px。",
+      "palette": [
+        "#0B0A09",
+        "#EDE7DA",
+        "#FF4A33",
+        "#EFE9DD",
+        "#B82915"
+      ],
+      "traits": [
+        "全幅出血主图 + 衬线斜体 A/B 压印标签",
+        "右侧编辑式暗房笔记栏（大号 02/07）",
+        "底部接触印样胶片条 + 红笔手绘圈选",
+        "衬线斜体 A/B 压印标签",
+        "暖纸色/暗房黑双主题"
+      ]
+    }
+  ]
+}

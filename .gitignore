@@ -64,3 +64,8 @@ blob-report/
 docs/design/*.png
 docs/design/prototype-01/export-*.png
 docs/design/prototype-01/shot-*.png
+
+# redesign-02 设计稿大体积证据（截图/录屏/参考图）；核心 HTML 与脚本仍入库
+docs/design/redesign-02/shots/
+docs/design/redesign-02/references/
+docs/design/redesign-02/baseline-current*.png

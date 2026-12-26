@@ -2,6 +2,32 @@
 
 > 本文件记录准备期基线的可重复环境与验证结果。每次发版新建对应章节。
 
+## v1.3.0-team.12
+
+| 项       | 值                                                                    |
+| -------- | --------------------------------------------------------------------- |
+| 版本     | `1.3.0-team.12`                                                       |
+| Git tag  | `v1.3.0-team.12`（annotated）                                         |
+| Commit   | 以 `v1.3.0-team.12` tag 指向的提交为准                                |
+| 分支     | `main`                                                                |
+| 仓库     | `JiuZhang-9/image-compare`（public）                                  |
+| Release  | 发布后回填                                                            |
+| 冻结日期 | 2026-12-26                                                            |
+| 主要变更 | UI 重做为「发丝仪器 / Hairline Instrument」，保留全部原版功能与快捷键 |
+
+### 验证结果
+
+| 项                       | 结果                                                             |
+| ------------------------ | ---------------------------------------------------------------- |
+| `npm run check`          | 通过（format / lint / strict tsc / UI 规范 / 189 单测 / build）  |
+| `npm run e2e`            | 27/27 通过（含新增顶栏导出按钮测试）                             |
+| `npm run smoke:electron` | 通过                                                             |
+| `npm run check:all`      | 通过（check + e2e + Electron smoke）                             |
+| Windows 安装包           | 待构建（输出 `D:/Temp/image-compare-release-1.3.0-team.12`）     |
+| `npm run smoke:packaged` | 待验证（`IMAGE_COMPARE_RELEASE_DIR=...`）                        |
+| 自动更新资产             | 待生成并上传 `latest.yml`、`.blockmap`、`WINDOWS_SHA256SUMS.txt` |
+| GitHub Actions           | 待 tag 推送后验证 Windows/macOS 工作流                           |
+
 ## v1.3.0-team.11
 
 | 项       | 值                                                                      |

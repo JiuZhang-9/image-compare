@@ -1,0 +1,1364 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Image Compare · 方向 A 发丝仪器</title>
+    <style>
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #070708;
+        --chrome: #0b0b0d;
+        --canvas: #050506;
+        --surface-2: #141416;
+        --line: #1c1d20;
+        --line-strong: #303238;
+        --text: #ecedee;
+        --muted: #a3a6ac;
+        --subtle: #8e9197;
+        --accent: #c8f53f;
+        --accent-ink: #0b1200;
+        --accent-line: #c8f53f;
+        --img-chip-bg: rgba(8, 8, 10, 0.66);
+        --img-chip-text: #f4f5f6;
+      }
+
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --bg: #f2f2ee;
+        --chrome: #f9f9f6;
+        --canvas: #e9e9e4;
+        --surface-2: #e8e8e3;
+        --line: #d6d6cf;
+        --line-strong: #b2b3ab;
+        --text: #121314;
+        --muted: #54575c;
+        --subtle: #65686d;
+        --accent: #c9f03c;
+        --accent-ink: #0b1200;
+        --accent-line: #557000;
+        --img-chip-bg: rgba(8, 8, 10, 0.66);
+        --img-chip-text: #f4f5f6;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+      }
+
+      body {
+        font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      button {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      svg {
+        display: block;
+      }
+
+      .mono {
+        font-family: Consolas, "Cascadia Mono", "SF Mono", Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .app {
+        width: 1440px;
+        height: 900px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 252px;
+        grid-template-rows: 46px 38px minmax(0, 1fr) 86px 26px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      /* ---------- Top bar ---------- */
+      .topbar {
+        position: relative;
+        display: flex;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        align-items: center;
+        height: 46px;
+        padding: 0 12px 0 16px;
+        background: var(--chrome);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+        font-size: 13px;
+        letter-spacing: 0.01em;
+      }
+
+      .brand-mark {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        color: var(--accent-line);
+      }
+
+      .brand-name {
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .brand-sep {
+        width: 1px;
+        height: 14px;
+        margin: 0 3px;
+        background: var(--line-strong);
+      }
+
+      .brand-set {
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .brand-count {
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .views {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        display: flex;
+        align-items: stretch;
+        height: 46px;
+        transform: translateX(-50%);
+      }
+
+      .view {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .view svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .view.is-active {
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      .view-underline {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: 52px;
+        height: 2px;
+        background: var(--accent-line);
+        transform: translateX(-50%);
+      }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        margin-left: auto;
+      }
+
+      .icon-btn {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 2px;
+        color: var(--muted);
+      }
+
+      .icon-btn.is-active {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .icon-btn svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .text-btn {
+        display: grid;
+        place-items: center;
+        min-width: 30px;
+        height: 28px;
+        padding: 0 6px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+
+      .vsep {
+        flex: none;
+        width: 1px;
+        height: 16px;
+        margin: 0 6px;
+        background: var(--line);
+      }
+
+      .primary-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 11px;
+        border-radius: 999px;
+        background: var(--text);
+        color: var(--bg);
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .primary-btn svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      .ghost-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 28px;
+        padding: 0 9px;
+        color: var(--muted);
+        font-size: 12.5px;
+        white-space: nowrap;
+      }
+
+      .ghost-btn svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      :root[data-theme="dark"] .icon-moon,
+      :root[data-theme="light"] .icon-sun {
+        display: none;
+      }
+
+      /* ---------- Viewer toolbar ---------- */
+      .toolbar {
+        display: flex;
+        grid-column: 1;
+        grid-row: 2;
+        align-items: center;
+        gap: 10px;
+        height: 38px;
+        padding: 0 10px 0 12px;
+        background: var(--chrome);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .tb-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .tb-label {
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .seg {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        padding: 1px;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+      }
+
+      .seg-btn {
+        display: inline-flex;
+        align-items: center;
+        height: 24px;
+        padding: 0 8px;
+        border-radius: 1px;
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .seg-btn.is-active {
+        background: var(--surface-2);
+        color: var(--text);
+        box-shadow: inset 0 0 0 1px var(--line-strong);
+      }
+
+      .tb-right {
+        display: flex;
+        align-items: center;
+        gap: 1px;
+        margin-left: auto;
+      }
+
+      .zoom {
+        display: flex;
+        flex: none;
+        align-items: center;
+        height: 26px;
+        margin-right: 4px;
+        padding: 0 2px;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+      }
+
+      .zoom button {
+        display: grid;
+        place-items: center;
+        height: 24px;
+        min-width: 24px;
+        padding: 0 4px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1;
+      }
+
+      .zoom .zoom-value {
+        min-width: 70px;
+        padding: 0 5px;
+        color: var(--text);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .tb-btn {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        height: 26px;
+        padding: 0 6px;
+        border-radius: 2px;
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .tb-btn.is-on,
+      .tb-btn.is-active {
+        background: var(--surface-2);
+      }
+
+      .tb-btn.is-on {
+        color: var(--text);
+      }
+
+      .tb-btn.is-active {
+        color: var(--accent-line);
+      }
+
+      .tb-btn svg {
+        flex: none;
+        width: 14px;
+        height: 14px;
+      }
+
+      /* ---------- Stage ---------- */
+      .stage {
+        position: relative;
+        grid-column: 1;
+        grid-row: 3;
+        overflow: hidden;
+        background: var(--canvas);
+      }
+
+      .ruler {
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        z-index: 9;
+        height: 20px;
+        border-bottom: 1px solid var(--line);
+        background-color: var(--canvas);
+        background-image:
+          linear-gradient(to right, var(--line-strong) 1px, transparent 1px),
+          linear-gradient(to right, var(--line) 1px, transparent 1px);
+        background-repeat: repeat-x;
+        background-position: 0 100%, 0 100%;
+        background-size: 20% 8px, 4% 4px;
+      }
+
+      .ruler span.tick {
+        position: absolute;
+        top: 3px;
+        color: var(--subtle);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 10px;
+        line-height: 1;
+        transform: translateX(-50%);
+      }
+
+      .ruler span.tick:first-child {
+        transform: none;
+      }
+
+      .ruler span.tick.last {
+        transform: translateX(-100%);
+      }
+
+      .ruler-cursor {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 1px;
+        background: var(--accent-line);
+      }
+
+      .ruler-cursor::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -2px;
+        width: 5px;
+        height: 5px;
+        background: var(--accent-line);
+      }
+
+      .stage-inner {
+        position: absolute;
+        inset: 20px 0 0 0;
+        overflow: hidden;
+      }
+
+      .layer {
+        position: absolute;
+        inset: 0;
+      }
+
+      .layer img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .layer-a {
+        clip-path: inset(0 50% 0 0);
+      }
+
+      .ab-card {
+        position: absolute;
+        top: 12px;
+        z-index: 6;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        max-width: calc(50% - 34px);
+        padding: 5px 8px 6px;
+        border-radius: 2px;
+        background: var(--img-chip-bg);
+        color: var(--img-chip-text);
+      }
+
+      .ab-card-a {
+        left: 24px;
+      }
+
+      .ab-card-b {
+        right: 24px;
+        align-items: flex-end;
+      }
+
+      .ab-card-top {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        line-height: 1;
+      }
+
+      .ab-card-b .ab-card-top {
+        flex-direction: row-reverse;
+      }
+
+      .ab-badge {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 2px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .ab-card-a .ab-badge {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .ab-card-b .ab-badge {
+        border: 1px solid rgba(255, 255, 255, 0.32);
+        color: #fff;
+      }
+
+      .ab-name {
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+      }
+
+      .ab-meta {
+        color: rgba(244, 245, 246, 0.78);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11px;
+        line-height: 1.35;
+        white-space: nowrap;
+      }
+
+      .divider-line {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 5;
+        width: 2px;
+        height: 1400px;
+        background: var(--accent-line);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+
+      .divider-readout {
+        position: absolute;
+        top: 16px;
+        left: 50%;
+        z-index: 8;
+        padding: 4px 6px;
+        border-radius: 2px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1;
+        transform: translate(-50%, -50%);
+      }
+
+      .divider-arc {
+        position: absolute;
+        left: 50%;
+        z-index: 7;
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border: 1px solid var(--accent-line);
+        border-radius: 50%;
+        background: var(--canvas);
+        color: var(--accent-line);
+        transform: translate(-50%, -50%);
+      }
+
+      .divider-arc.is-top {
+        top: 16px;
+      }
+
+      .divider-arc.is-bottom {
+        top: calc(100% - 16px);
+      }
+
+      .divider-arc.is-bottom svg {
+        transform: rotate(180deg);
+      }
+
+      .divider-arc svg {
+        width: 12px;
+        height: 12px;
+      }
+
+      .divider-handle {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 8;
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border: 1px solid var(--accent-line);
+        border-radius: 2px;
+        background: var(--canvas);
+        color: var(--accent-line);
+        transform: translate(-50%, -50%);
+      }
+
+      .divider-handle svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      /* ---------- Filmstrip ---------- */
+      .filmstrip {
+        position: relative;
+        display: flex;
+        grid-column: 1;
+        grid-row: 4;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        padding: 0 8px 0 16px;
+        overflow: hidden;
+        background: var(--chrome);
+        border-top: 1px solid var(--line);
+      }
+
+      .film-index {
+        display: flex;
+        flex: none;
+        align-items: baseline;
+        gap: 4px;
+        width: 62px;
+        padding-right: 10px;
+      }
+
+      .film-index .current {
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .film-index .total {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .thumbs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        height: 100%;
+      }
+
+      .thumb {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        gap: 6px;
+        width: 98px;
+        text-align: left;
+      }
+
+      .thumb-frame {
+        position: relative;
+        display: block;
+        width: 98px;
+        height: 54px;
+        border-radius: 2px;
+        background: var(--surface-2);
+        outline: 1px solid transparent;
+        outline-offset: 2px;
+      }
+
+      .thumb.is-selected .thumb-frame {
+        outline-color: var(--accent-line);
+      }
+
+      .thumb-frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: 2px;
+        object-fit: cover;
+      }
+
+      .thumb-role {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        display: grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 2px;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .thumb-role.is-a {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .thumb-role.is-b {
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: rgba(8, 8, 10, 0.62);
+        color: #fff;
+      }
+
+      .thumb-name {
+        overflow: hidden;
+        color: var(--subtle);
+        font-size: 12px;
+        line-height: 1.3;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .thumb.is-selected .thumb-name {
+        color: var(--text);
+      }
+
+      .film-hint {
+        flex: 1;
+        min-width: 0;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .film-tools {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 2px;
+        padding-left: 6px;
+        border-left: 1px solid var(--line);
+      }
+
+      /* ---------- Inspector ---------- */
+      .inspector {
+        display: flex;
+        grid-column: 2;
+        grid-row: 2 / span 3;
+        flex-direction: column;
+        min-height: 0;
+        background: var(--chrome);
+        border-left: 1px solid var(--line);
+      }
+
+      .insp-head {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        height: 38px;
+        padding: 0 6px 0 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .insp-head h2 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .insp-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 1px;
+      }
+
+      .insp-head .icon-btn {
+        width: 26px;
+        height: 26px;
+      }
+
+      .insp-head .icon-btn svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .insp-body {
+        flex: 1;
+        min-height: 0;
+      }
+
+      .insp-section {
+        padding: 12px 14px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .insp-section:last-child {
+        border-bottom: 0;
+      }
+
+      .insp-title {
+        margin: 0 0 6px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 500;
+      }
+
+      .file-row {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr) auto;
+        column-gap: 7px;
+        align-items: center;
+        padding: 6px 0;
+      }
+
+      .file-row + .file-row {
+        border-top: 1px solid var(--line);
+      }
+
+      .file-badge {
+        display: grid;
+        grid-row: 1 / span 2;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 2px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1;
+      }
+
+      .file-badge.is-a {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .file-badge.is-b {
+        border: 1px solid var(--line-strong);
+        color: var(--text);
+      }
+
+      .file-name {
+        grid-column: 2;
+        overflow: hidden;
+        font-size: 12.5px;
+        line-height: 1.35;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .file-meta {
+        grid-column: 2;
+        color: var(--muted);
+        font-size: 11.5px;
+        line-height: 1.4;
+      }
+
+      .file-size {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: right;
+      }
+
+      .kv {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 29px;
+        font-size: 12.5px;
+      }
+
+      .kv + .kv {
+        border-top: 1px solid var(--line);
+      }
+
+      .kv dt {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .kv dd {
+        margin: 0;
+        color: var(--text);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      dl {
+        margin: 0;
+      }
+
+      .insp-foot {
+        flex: none;
+        padding: 10px 14px 11px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.7;
+      }
+
+      .insp-foot kbd {
+        display: inline-block;
+        min-width: 18px;
+        padding: 0 4px;
+        border: 1px solid var(--line-strong);
+        border-radius: 2px;
+        color: var(--muted);
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 10.5px;
+        line-height: 16px;
+        text-align: center;
+      }
+
+      /* ---------- Status bar ---------- */
+      .statusbar {
+        display: flex;
+        grid-column: 1 / -1;
+        grid-row: 5;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: 26px;
+        padding: 0 16px;
+        background: var(--chrome);
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .status-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .statusbar .sep {
+        width: 1px;
+        height: 10px;
+        background: var(--line-strong);
+      }
+
+      .statusbar .num {
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .statusbar .mode {
+        color: var(--text);
+      }
+
+      .theming,
+      .theming * {
+        transition:
+          background-color 150ms ease,
+          border-color 150ms ease,
+          color 150ms ease,
+          outline-color 150ms ease !important;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="9" height="15" stroke="currentColor" stroke-width="1.2" />
+            <path d="M7.5 1.5h9v15h-9" stroke="currentColor" stroke-width="1.2" />
+            <path d="M9 1.5v15" stroke="currentColor" stroke-width="1.2" />
+          </svg>
+          <span class="brand-name">Image Compare</span>
+          <span class="brand-sep" aria-hidden="true"></span>
+          <span class="brand-set">pier-golden</span>
+          <span class="brand-count">7 张</span>
+        </div>
+
+        <nav class="views" aria-label="视图">
+          <button class="view" title="单图 (1)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" />
+              <path d="M2 10l3.4-3.2 2.6 2.4 2-1.8L14 10.6" />
+              <circle cx="10.6" cy="5.4" r="1" />
+            </svg>
+            <span>单图</span>
+          </button>
+          <button class="view is-active" title="A/B 对比 (2)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" />
+              <path d="M8 2.5v11" />
+            </svg>
+            <span>A/B 对比</span>
+            <span class="view-underline" aria-hidden="true"></span>
+          </button>
+          <button class="view" title="网格 (3)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <rect x="2" y="2.5" width="5" height="5" />
+              <rect x="9" y="2.5" width="5" height="5" />
+              <rect x="2" y="8.5" width="5" height="5" />
+              <rect x="9" y="8.5" width="5" height="5" />
+            </svg>
+            <span>网格</span>
+          </button>
+        </nav>
+
+        <div class="actions">
+          <button class="primary-btn" title="导入图片">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+              <path d="M8 11V2.5M5 5.5l3-3 3 3M2.5 12.5v1h11v-1" stroke-linecap="square" />
+            </svg>
+            <span>导入</span>
+          </button>
+          <button class="icon-btn" title="图库 (Ctrl+B)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" />
+              <path d="M6 2.5v11" />
+            </svg>
+          </button>
+          <button class="icon-btn is-active" title="检查器 (Ctrl+Shift+B)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" />
+              <path d="M10 2.5v11" />
+            </svg>
+          </button>
+          <button class="icon-btn" title="清空图片">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <path d="M2.5 4.5h11M6 4.5V2.5h4v2M4 4.5l.7 9h6.6l.7-9M6.5 7v3.8M9.5 7v3.8" stroke-linecap="square" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="themeBtn" title="切换明暗主题 (T)">
+            <svg class="icon-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <circle cx="8" cy="8" r="3" />
+              <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke-linecap="square" />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <path d="M13 9.6A5.4 5.4 0 0 1 6.4 3 5.5 5.5 0 1 0 13 9.6Z" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button class="text-btn" title="切换语言 / Language">EN</button>
+          <button class="icon-btn" title="设置 (Ctrl+,)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <circle cx="8" cy="8" r="2.2" />
+              <path d="M8 1.6v1.7M8 12.7v1.7M1.6 8h1.7M12.7 8h1.7M3.5 3.5l1.2 1.2M11.3 11.3l1.2 1.2M12.5 3.5l-1.2 1.2M4.7 11.3l-1.2 1.2" stroke-linecap="square" />
+            </svg>
+          </button>
+          <button class="icon-btn" title="关于 Image Compare">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <circle cx="8" cy="8" r="6" />
+              <path d="M8 7.2v4M8 4.8v.3" stroke-linecap="square" />
+            </svg>
+          </button>
+          <span class="vsep" aria-hidden="true"></span>
+          <button class="ghost-btn" title="导出当前 A/B 对比为 PNG (Ctrl+E)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+              <path d="M8 2.5V11M5 8l3 3 3-3M2.5 13.5h11" stroke-linecap="square" />
+            </svg>
+            <span>导出</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <div class="tb-left">
+          <div class="seg" role="group" aria-label="对比方式">
+            <button class="seg-btn">左右对比</button>
+            <button class="seg-btn is-active">重叠对比</button>
+          </div>
+          <span class="vsep" aria-hidden="true"></span>
+          <span class="tb-label">操作对象</span>
+          <div class="seg" role="group" aria-label="操作对象">
+            <button class="seg-btn is-active">同步</button>
+            <button class="seg-btn">调整 A</button>
+            <button class="seg-btn">调整 B</button>
+          </div>
+        </div>
+        <div class="tb-right">
+          <div class="zoom" role="group" aria-label="缩放">
+            <button title="缩小 (− / Ctrl+Q)">−</button>
+            <button class="zoom-value" title="复位当前变换 (0)">100% · 0°</button>
+            <button title="放大 (+ / Ctrl+E)">+</button>
+          </div>
+          <button class="tb-btn is-on" title="显示 / 隐藏图片信息 (Tab)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <path d="M1.5 8s2.5-4 6.5-4 6.5 4 6.5 4-2.5 4-6.5 4S1.5 8 1.5 8Z" />
+              <circle cx="8" cy="8" r="1.8" />
+            </svg>
+            <span>图片信息</span>
+          </button>
+          <button class="tb-btn" title="适应窗口 (F)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" stroke-linecap="square" />
+            </svg>
+            <span>适应窗口</span>
+          </button>
+          <button class="tb-btn" title="复位当前变换 (0)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <path d="M13 8a5 5 0 1 1-1.5-3.6" />
+              <path d="M13 2.5v3h-3" stroke-linecap="square" />
+            </svg>
+            <span>复位</span>
+          </button>
+          <button class="tb-btn" title="水平镜像 (D)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <path d="M8 1.5v13M6.2 5.2L2.5 8l3.7 2.8zM9.8 5.2L13.5 8l-3.7 2.8z" stroke-linejoin="round" />
+            </svg>
+            <span>水平</span>
+          </button>
+          <button class="tb-btn" title="垂直镜像 (Ctrl+D)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <path d="M1.5 8h13M5.2 6.2L8 2.5l2.8 3.7zM5.2 9.8L8 13.5l2.8-3.7z" stroke-linejoin="round" />
+            </svg>
+            <span>垂直</span>
+          </button>
+          <button class="tb-btn" title="逆时针旋转 90° (Alt+R)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <path d="M3 6.5A5.2 5.2 0 1 1 3.5 10" />
+              <path d="M3 2.5v4h4" stroke-linecap="square" />
+            </svg>
+            <span>−90°</span>
+          </button>
+          <button class="tb-btn" title="顺时针旋转 90° (R / Shift+R 45° / Ctrl+R 180°)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <path d="M13 6.5A5.2 5.2 0 0 0 12.5 10" />
+              <path d="M13 2.5v4H9" stroke-linecap="square" />
+            </svg>
+            <span>90°</span>
+          </button>
+          <button class="tb-btn" title="全部复位 (Ctrl+M)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <path d="M4 5.5h7.5M9.5 3.5l2 2-2 2M12 10.5H4.5M6.5 8.5l-2 2 2 2" stroke-linecap="square" />
+            </svg>
+            <span>全部复位</span>
+          </button>
+        </div>
+      </div>
+
+      <main class="stage">
+        <div class="ruler" aria-hidden="true">
+          <span class="tick" style="left: 2px">0</span>
+          <span class="tick" style="left: 25%">25</span>
+          <span class="tick" style="left: 50%">50</span>
+          <span class="tick" style="left: 75%">75</span>
+          <span class="tick last" style="left: calc(100% - 2px)">100</span>
+          <span class="ruler-cursor"></span>
+        </div>
+
+        <div class="stage-inner">
+          <div class="layer layer-b">
+            <img src="assets/pier-golden-v2-1200.jpg" alt="B：pier-golden-v2@2x.jpg" />
+          </div>
+          <div class="layer layer-a">
+            <img src="assets/pier-golden-1200.jpg" alt="A：pier-golden@2x.jpg" />
+          </div>
+
+          <div class="ab-card ab-card-a">
+            <div class="ab-card-top">
+              <span class="ab-badge">A</span>
+              <span class="ab-name">pier-golden@2x.jpg</span>
+            </div>
+            <span class="ab-meta">2400 × 1500 · 8:5 · 3.6 MP · JPEG · 453 KB · ≈ 13.7 MB · 2026-12-10 09:06</span>
+          </div>
+          <div class="ab-card ab-card-b">
+            <div class="ab-card-top">
+              <span class="ab-badge">B</span>
+              <span class="ab-name">pier-golden-v2@2x.jpg</span>
+            </div>
+            <span class="ab-meta">2400 × 1500 · 8:5 · 3.6 MP · JPEG · 607 KB · ≈ 13.7 MB · 2026-12-10 09:06</span>
+          </div>
+
+          <div class="divider-line" aria-hidden="true"></div>
+          <button class="divider-arc is-top" aria-label="拖动旋转分隔线（上端）">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <path d="M2.5 8.5a4.6 4.6 0 0 1 8-3" />
+              <path d="M10.5 2.6v3h-3" />
+            </svg>
+          </button>
+          <button class="divider-arc is-bottom" aria-label="拖动旋转分隔线（下端）">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <path d="M2.5 8.5a4.6 4.6 0 0 1 8-3" />
+              <path d="M10.5 2.6v3h-3" />
+            </svg>
+          </button>
+          <button class="divider-handle" aria-label="拖动水平移动分隔 · Shift 拖动垂直移动">
+            <svg viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+              <path d="M5.5 2.5L1.5 7.5l4 5M9.5 2.5l4 5-4 5" stroke-linecap="square" />
+            </svg>
+          </button>
+          <div class="divider-readout" aria-hidden="true">50.0%</div>
+        </div>
+      </main>
+
+      <footer class="filmstrip" aria-label="胶片条">
+        <div class="film-index mono">
+          <span class="current">02</span>
+          <span class="total">/ 07</span>
+        </div>
+
+        <button class="thumb" title="pier-golden@2x.jpg · 设为 A">
+          <span class="thumb-frame">
+            <img src="assets/thumb-pier.jpg" alt="pier-golden@2x.jpg" />
+            <span class="thumb-role is-a">A</span>
+          </span>
+          <span class="thumb-name">pier-golden@2x.jpg</span>
+        </button>
+        <button class="thumb is-selected" title="pier-golden-v2@2x.jpg · 当前 B">
+          <span class="thumb-frame">
+            <img src="assets/thumb-pier-v2.jpg" alt="pier-golden-v2@2x.jpg" />
+            <span class="thumb-role is-b">B</span>
+          </span>
+          <span class="thumb-name">pier-golden-v2@2x.jpg</span>
+        </button>
+        <button class="thumb" title="starry-sky.jpg · 设为 B">
+          <span class="thumb-frame"><img src="assets/thumb-starry.jpg" alt="starry-sky.jpg" /></span>
+          <span class="thumb-name">starry-sky.jpg</span>
+        </button>
+        <button class="thumb" title="beach-hut.jpg · 设为 B">
+          <span class="thumb-frame"><img src="assets/thumb-beach.jpg" alt="beach-hut.jpg" /></span>
+          <span class="thumb-name">beach-hut.jpg</span>
+        </button>
+        <button class="thumb" title="lake-view.jpg · 设为 B">
+          <span class="thumb-frame"><img src="assets/thumb-lake.jpg" alt="lake-view.jpg" /></span>
+          <span class="thumb-name">lake-view.jpg</span>
+        </button>
+        <button class="thumb" title="waterfall.jpg · 设为 B">
+          <span class="thumb-frame"><img src="assets/thumb-waterfall.jpg" alt="waterfall.jpg" /></span>
+          <span class="thumb-name">waterfall.jpg</span>
+        </button>
+        <button class="thumb" title="railway.jpg · 设为 B">
+          <span class="thumb-frame"><img src="assets/thumb-railway.jpg" alt="railway.jpg" /></span>
+          <span class="thumb-name">railway.jpg</span>
+        </button>
+
+        <span class="film-hint">点击设为 B · Shift 点击设为 A</span>
+        <div class="film-tools">
+          <button class="icon-btn" title="图库 (Ctrl+B)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <path d="M3 4h10M3 8h10M3 12h10M5.5 2.5v3M10.5 6.5v3M6.5 10.5v3" stroke-linecap="square" />
+            </svg>
+          </button>
+          <button class="icon-btn" title="收起胶片条 (Space)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <path d="M3.5 6l4.5 4.5L12.5 6" stroke-linecap="square" />
+            </svg>
+          </button>
+        </div>
+      </footer>
+
+      <aside class="inspector" aria-label="检查器">
+        <div class="insp-head">
+          <h2>A/B 对比</h2>
+          <div class="insp-head-actions">
+            <button class="icon-btn" title="删除当前图片">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                <path d="M2.5 4.5h11M6 4.5V2.5h4v2M4 4.5l.7 9h6.6l.7-9M6.5 7v3.8M9.5 7v3.8" stroke-linecap="square" />
+              </svg>
+            </button>
+            <button class="icon-btn" title="关闭检查器 (Ctrl+Shift+B)">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="insp-body">
+          <section class="insp-section">
+            <h3 class="insp-title">对比对象</h3>
+            <div class="file-row">
+              <span class="file-badge is-a">A</span>
+              <span class="file-name">pier-golden@2x.jpg</span>
+              <span class="file-size mono">453 KB</span>
+              <span class="file-meta mono">2400 × 1500 · JPEG</span>
+            </div>
+            <div class="file-row">
+              <span class="file-badge is-b">B</span>
+              <span class="file-name">pier-golden-v2@2x.jpg</span>
+              <span class="file-size mono">607 KB</span>
+              <span class="file-meta mono">2400 × 1500 · JPEG</span>
+            </div>
+          </section>
+
+          <section class="insp-section">
+            <h3 class="insp-title">测量</h3>
+            <dl>
+              <div class="kv"><dt>分割位置</dt><dd>50.0%</dd></div>
+              <div class="kv"><dt>旋转角度</dt><dd>0°</dd></div>
+              <div class="kv"><dt>缩放</dt><dd>100%</dd></div>
+              <div class="kv"><dt>旋转</dt><dd>0°</dd></div>
+              <div class="kv"><dt>画布</dt><dd>1187 × 704</dd></div>
+            </dl>
+          </section>
+
+          <section class="insp-section">
+            <h3 class="insp-title">图集</h3>
+            <dl>
+              <div class="kv"><dt>图片数量</dt><dd>7 张</dd></div>
+              <div class="kv"><dt>总大小</dt><dd>1.7 MB</dd></div>
+              <div class="kv"><dt>当前视图</dt><dd>A/B 对比</dd></div>
+            </dl>
+          </section>
+        </div>
+
+        <div class="insp-foot">
+          <kbd>Tab</kbd> 图片信息 · <kbd>Space</kbd> 胶片条 · <kbd>?</kbd> 快捷键
+        </div>
+      </aside>
+
+      <footer class="statusbar">
+        <div class="status-group">
+          <span class="num">7 张</span>
+          <span class="sep" aria-hidden="true"></span>
+          <span class="num">1.7 MB</span>
+        </div>
+        <div class="status-group">
+          <span class="mode">A/B 对比</span>
+          <span class="sep" aria-hidden="true"></span>
+          <span class="num">—</span>
+          <span class="sep" aria-hidden="true"></span>
+          <span class="num">2400 × 1500 · 8:5</span>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var params = new URLSearchParams(location.search);
+        if (params.get("theme") === "light") root.dataset.theme = "light";
+        var btn = document.getElementById("themeBtn");
+        btn.addEventListener("click", function () {
+          root.classList.add("theming");
+          root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+          setTimeout(function () {
+            root.classList.remove("theming");
+          }, 180);
+        });
+      })();
+    </script>
+  </body>
+</html>
