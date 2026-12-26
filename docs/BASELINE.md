@@ -4,16 +4,16 @@
 
 ## v1.3.0-team.12
 
-| 项       | 值                                                                    |
-| -------- | --------------------------------------------------------------------- |
-| 版本     | `1.3.0-team.12`                                                       |
-| Git tag  | `v1.3.0-team.12`（annotated）                                         |
-| Commit   | 以 `v1.3.0-team.12` tag 指向的提交为准                                |
-| 分支     | `main`                                                                |
-| 仓库     | `JiuZhang-9/image-compare`（public）                                  |
-| Release  | 发布后回填                                                            |
-| 冻结日期 | 2026-12-26                                                            |
-| 主要变更 | UI 重做为「发丝仪器 / Hairline Instrument」，保留全部原版功能与快捷键 |
+| 项       | 值                                                                      |
+| -------- | ----------------------------------------------------------------------- |
+| 版本     | `1.3.0-team.12`                                                         |
+| Git tag  | `v1.3.0-team.12`（annotated）                                           |
+| Commit   | 以 `v1.3.0-team.12` tag 指向的提交为准                                  |
+| 分支     | `main`                                                                  |
+| 仓库     | `JiuZhang-9/image-compare`（public）                                    |
+| Release  | https://github.com/JiuZhang-9/image-compare/releases/tag/v1.3.0-team.12 |
+| 冻结日期 | 2026-12-26                                                              |
+| 主要变更 | UI 重做为「发丝仪器 / Hairline Instrument」，保留全部原版功能与快捷键   |
 
 ### 验证结果
 

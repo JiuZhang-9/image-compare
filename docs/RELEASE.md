@@ -43,7 +43,8 @@ gh release create v<version> \
   --title "v<version>" --prerelease --notes-file CHANGELOG.md
 ```
 
-- Release 必须是已发布状态（不能是 draft），`electron-updater` 才能匿名读取。
+- Release 必须是已发布状态（不能是 draft），`electron-updater` 才能匿名读取。GitHub 在新版 Release/不可变 Release 流程下可能先落成 draft；工作流只上传资产不会自动取消 draft，发布后要执行 `gh release edit v<version> --repo JiuZhang-9/image-compare --draft=false` 并确认 `gh release view` 里 `isDraft: false`。
+- 验证自动更新链路：用上一版打包目录的 exe 启动（`IMAGE_COMPARE_E2E=1`），调用 `window.electronAPI.updater.check()`，应返回 `{"status":"available","version":"<新版本>"}`。
 - 仓库必须公开；私有仓库的 Release 资产无法匿名下载，自动更新会失败。
 
 ## macOS
