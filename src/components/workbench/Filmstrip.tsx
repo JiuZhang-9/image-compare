@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
@@ -110,6 +111,12 @@ export function Filmstrip({
 }: FilmstripProps) {
   const { t } = useI18n();
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [filmCursor, setFilmCursor] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
   const [renameTarget, setRenameTarget] = useState<LocalImage | null>(null);
   const [draggedImageId, setDraggedImageId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
@@ -157,6 +164,67 @@ export function Filmstrip({
     const timer = window.setTimeout(() => setActionNotice(""), 2600);
     return () => window.clearTimeout(timer);
   }, [actionNotice]);
+
+  const cursorImageId = viewMode === "compare" ? compareBId : selectedId;
+
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+
+    if (!open || !scroller || !cursorImageId) {
+      setFilmCursor(null);
+      return;
+    }
+
+    const target = Array.from(
+      scroller.querySelectorAll<HTMLElement>('[data-testid^="filmstrip-"]'),
+    ).find((element) => element.dataset.testid === `filmstrip-${cursorImageId}`);
+    const frame =
+      target?.firstElementChild instanceof HTMLElement ? target.firstElementChild : null;
+
+    if (!frame) {
+      setFilmCursor(null);
+      return;
+    }
+
+    const update = () => {
+      const scrollerRect = scroller.getBoundingClientRect();
+      const frameRect = frame.getBoundingClientRect();
+      const next = {
+        left: frameRect.left - scrollerRect.left + scroller.scrollLeft - 3,
+        top: frameRect.top - scrollerRect.top + scroller.scrollTop - 3,
+        width: frameRect.width + 6,
+        height: frameRect.height + 6,
+      };
+
+      setFilmCursor((previous) =>
+        previous &&
+        Math.abs(previous.left - next.left) < 0.5 &&
+        Math.abs(previous.top - next.top) < 0.5 &&
+        Math.abs(previous.width - next.width) < 0.5 &&
+        Math.abs(previous.height - next.height) < 0.5
+          ? previous
+          : next,
+      );
+    };
+
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+
+    let observer: ResizeObserver | undefined;
+
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(update);
+      observer.observe(scroller);
+      observer.observe(frame);
+    }
+
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      observer?.disconnect();
+    };
+  }, [cursorImageId, images, open, viewMode]);
 
   const handleClick = (event: ReactMouseEvent<HTMLButtonElement>, id: string) => {
     if (viewMode === "compare") {
@@ -291,7 +359,7 @@ export function Filmstrip({
           <>
             <div
               ref={scrollerRef}
-              className="ui-scrollbar flex h-full min-w-0 flex-1 items-start gap-2 overflow-x-auto px-3 py-2"
+              className="ui-scrollbar relative flex h-full min-w-0 flex-1 items-start gap-2 overflow-x-auto px-3 py-2"
               aria-label={t("imageList")}
             >
               {images.length === 0 ? (
@@ -340,12 +408,7 @@ export function Filmstrip({
                         title={`${image.name} · ${dimensionsOf(image, metadata)} · ${formatFileSize(image.size)} · ${getImageFormat(image.name)}`}
                         className="group flex w-28 shrink-0 flex-col gap-1 text-left"
                       >
-                        <span
-                          className={cn(
-                            "relative h-14 overflow-hidden rounded-xs bg-app-surface-2",
-                            selected && "outline-2 outline-app-text outline-offset-1",
-                          )}
-                        >
+                        <span className="relative h-14 overflow-hidden rounded-xs bg-app-surface-2">
                           <img
                             src={image.thumbnailUrl ?? image.url}
                             alt=""
@@ -384,6 +447,19 @@ export function Filmstrip({
                   );
                 })
               )}
+              {filmCursor ? (
+                <span
+                  className="film-cursor"
+                  aria-hidden="true"
+                  data-testid="filmstrip-cursor"
+                  style={{
+                    left: `${filmCursor.left}px`,
+                    top: `${filmCursor.top}px`,
+                    width: `${filmCursor.width}px`,
+                    height: `${filmCursor.height}px`,
+                  }}
+                />
+              ) : null}
             </div>
 
             <div className="flex shrink-0 items-center gap-1 border-l border-app-border px-2">

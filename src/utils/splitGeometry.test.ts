@@ -9,6 +9,7 @@ import {
   getDividerPivot,
   getDividerPositionFromPoint,
   getDividerPositionFromPivot,
+  getDividerTopIntersectionX,
   getOverlayClipPath,
   getOverlayClipPolygon,
 } from "./splitGeometry";
@@ -160,5 +161,17 @@ describe("split geometry", () => {
 
   it("falls back to an inset before the stage is measured", () => {
     expect(getOverlayClipPath(0, 0, 37, 12)).toBe("inset(0 0 0 37%)");
+  });
+
+  it("finds where the divider crosses the top edge for the ruler cursor", () => {
+    expect(getDividerTopIntersectionX(1000, 500, 0, { x: 400, y: 250 })).toBe(400);
+    expect(getDividerTopIntersectionX(1000, 500, 45, { x: 200, y: 100 })).toBeCloseTo(
+      300,
+    );
+    expect(getDividerTopIntersectionX(1000, 500, -45, { x: 500, y: 100 })).toBeCloseTo(
+      400,
+    );
+    expect(getDividerTopIntersectionX(1000, 500, 90, { x: 320, y: 250 })).toBe(320);
+    expect(getDividerTopIntersectionX(0, 0, 0, { x: 320, y: 250 })).toBe(0);
   });
 });

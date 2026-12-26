@@ -150,6 +150,7 @@ export function WorkbenchTopBar({
           onFiles={onFiles}
           variant="primary"
           size="md"
+          className="rounded-full px-3"
           leadingIcon={<Upload size={13} aria-hidden="true" />}
         >
           {t("importImages")}

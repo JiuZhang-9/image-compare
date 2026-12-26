@@ -437,3 +437,49 @@ test("sets an image as A from the filmstrip context menu", async ({ page }) => {
   await menu.getByRole("menuitem", { name: "设为图片 A" }).click();
   await expect(second.getByText("A", { exact: true })).toBeVisible();
 });
+
+test("shows the percentage ruler, divider readout, and sliding filmstrip frame", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles([fixture("red.png"), fixture("blue.png"), fixture("transparent.png")]);
+  await page.getByRole("button", { name: "A/B 对比", exact: true }).click();
+  await page.getByRole("button", { name: "重叠对比", exact: true }).click();
+
+  await expect(page.getByTestId("canvas-ruler")).toBeVisible();
+  const rulerCursor = page.getByTestId("canvas-ruler-cursor");
+  const readout = page.getByTestId("divider-readout");
+  await expect(rulerCursor).toBeVisible();
+  await expect(readout).toHaveText("50.0%");
+
+  const beforeCursor = await rulerCursor.evaluate((el) =>
+    parseFloat((el as HTMLElement).style.left),
+  );
+  const separator = page.getByRole("separator");
+  const box = await separator.boundingBox();
+  if (!box) throw new Error("separator not measured");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, {
+    steps: 6,
+  });
+  await page.mouse.up();
+
+  const afterCursor = await rulerCursor.evaluate((el) =>
+    parseFloat((el as HTMLElement).style.left),
+  );
+  expect(afterCursor).toBeGreaterThan(beforeCursor + 50);
+  await expect(readout).not.toHaveText("50.0%");
+
+  const filmCursor = page.getByTestId("filmstrip-cursor");
+  await expect(filmCursor).toBeVisible();
+  const beforeFilmLeft = await filmCursor.evaluate((el) =>
+    parseFloat((el as HTMLElement).style.left),
+  );
+  await page.locator('[data-testid^="filmstrip-"]').nth(2).click();
+  await expect
+    .poll(() => filmCursor.evaluate((el) => parseFloat((el as HTMLElement).style.left)))
+    .toBeGreaterThan(beforeFilmLeft + 40);
+});

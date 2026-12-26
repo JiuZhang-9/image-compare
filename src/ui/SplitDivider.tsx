@@ -63,25 +63,15 @@ function angleFromPointer(
 function ArcIcon({ flip = false }: { flip?: boolean }) {
   return (
     <svg
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
+      width="12"
+      height="12"
+      viewBox="0 0 14 14"
       fill="none"
       aria-hidden="true"
       className={flip ? "rotate-180" : undefined}
     >
-      <path
-        d="M3 10a5 5 0 0 1 10 0"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-      <path
-        d="M3 10l2-2M3 10l2 2M13 10l-2-2M13 10l-2 2"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
+      <path d="M2.5 8.5a4.6 4.6 0 0 1 8-3" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M10.5 2.6v3h-3" stroke="currentColor" strokeWidth="1.2" />
     </svg>
   );
 }
@@ -455,18 +445,18 @@ export function SplitDivider({
           style={{ cursor: onPivotChange ? "move" : dragCursor }}
         >
           <svg
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
+            width="15"
+            height="15"
+            viewBox="0 0 15 15"
             fill="none"
             aria-hidden="true"
             style={{ transform: `rotate(${-angle}deg)` }}
           >
             <path
-              d="M4 2v8M8 2v8"
+              d="M5.5 2.5L1.5 7.5l4 5M9.5 2.5l4 5-4 5"
               stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
+              strokeWidth="1.4"
+              strokeLinecap="square"
             />
           </svg>
         </div>

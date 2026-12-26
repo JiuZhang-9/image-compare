@@ -6,6 +6,7 @@ import type {
 } from "react";
 import { X } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
+import { CanvasRuler } from "@/components/CanvasRuler";
 import ImageSidebar from "@/components/ImageSidebar";
 import ImportNotice from "@/components/ImportNotice";
 import SingleImageView from "@/components/SingleImageView";
@@ -77,6 +78,7 @@ function App() {
   const compareAngleRef = useRef(0);
   const comparePivotRef = useRef({ x: 0.5, y: 0.5 });
   const compareStageSizeRef = useRef({ width: 0, height: 0 });
+  const [compareStageSize, setCompareStageSize] = useState({ width: 0, height: 0 });
   const [showAbout, setShowAbout] = useState(false);
   const [exportRequest, setExportRequest] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -131,6 +133,9 @@ function App() {
   const handleCompareStageSize = useCallback(
     (size: { width: number; height: number }) => {
       compareStageSizeRef.current = size;
+      setCompareStageSize((current) =>
+        current.width === size.width && current.height === size.height ? current : size,
+      );
 
       if (size.width > 0 && size.height > 0) {
         const pivot = comparePivotRef.current;
@@ -1034,6 +1039,14 @@ function App() {
             onFlipVertical={() => setFlipY((current) => !current)}
             showFileNames={showFileNames}
             onToggleFileNames={toggleFileNames}
+          />
+
+          <CanvasRuler
+            cursorActive={viewMode === "compare" && compareMode === "overlay"}
+            width={compareStageSize.width}
+            height={compareStageSize.height}
+            angle={compareAngle}
+            pivot={comparePivot}
           />
 
           <div

@@ -99,6 +99,30 @@ export function getDividerPositionFromPivot(
   return clamp(50 + (distance / projection) * 100, min, max);
 }
 
+/**
+ * X coordinate where the divider line crosses the top edge (y = 0) of the stage.
+ * Used by the percentage ruler cursor and the floating divider readout.
+ */
+export function getDividerTopIntersectionX(
+  width: number,
+  height: number,
+  angle: number,
+  pivot: SplitPoint,
+) {
+  if (width <= 0 || height <= 0) {
+    return 0;
+  }
+
+  const radians = (angle * Math.PI) / 180;
+  const cos = Math.cos(radians);
+
+  if (Math.abs(cos) < 1e-6) {
+    return clamp(pivot.x, 0, width);
+  }
+
+  return clamp(pivot.x + pivot.y * Math.tan(radians), 0, width);
+}
+
 export function getDividerDragMode({
   shiftKey = false,
   ctrlKey = false,

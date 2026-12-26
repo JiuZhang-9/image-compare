@@ -42,8 +42,10 @@ import {
 } from "@/utils/viewerKeyboard";
 import {
   applyDividerRotationDrag,
+  clamp,
   getDividerDragCursor,
   getDividerDragMode,
+  getDividerTopIntersectionX,
   getOverlayClipPath,
   type DividerDragMode,
 } from "@/utils/splitGeometry";
@@ -1121,6 +1123,13 @@ function ABCompareView({
     typeof document !== "undefined"
       ? document.getElementById("viewer-toolbar-actions")
       : null;
+  const dividerTopX = getDividerTopIntersectionX(
+    stageSize.width,
+    stageSize.height,
+    compareAngle,
+    { x: comparePivot.x * stageSize.width, y: comparePivot.y * stageSize.height },
+  );
+  const readoutX = clamp(dividerTopX, 28, Math.max(28, stageSize.width - 28));
 
   return (
     <>
@@ -1444,6 +1453,15 @@ function ABCompareView({
               />
 
               <div
+                className="split-divider-readout"
+                aria-hidden="true"
+                data-testid="divider-readout"
+                style={{ left: `${readoutX}px` }}
+              >
+                {comparePosition.toFixed(1)}%
+              </div>
+
+              <div
                 className={[
                   "overlay-label",
                   "overlay-label-a",
@@ -1472,13 +1490,13 @@ function ABCompareView({
                   <ImageInfoOverlay
                     image={imageA}
                     metadata={imagesMetadata[imageA.id]}
-                    prefix="A："
+                    prefix="A"
                     className="ab-overlay-name is-a"
                   />
                   <ImageInfoOverlay
                     image={imageB}
                     metadata={imagesMetadata[imageB.id]}
-                    prefix="B："
+                    prefix="B"
                     className="ab-overlay-name is-b"
                   />
                 </>

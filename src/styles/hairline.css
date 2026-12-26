@@ -437,7 +437,7 @@
 [data-ui="next"] .wb-filmstrip > div:first-child {
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
+  padding: 7px 12px 4px;
 }
 
 [data-ui="next"] .wb-filmstrip .wb-filmstrip-item > button {
@@ -465,8 +465,7 @@
   .wb-filmstrip-item
   > button[aria-pressed="true"]
   > span:first-child {
-  outline: 1px solid var(--app-accent-line);
-  outline-offset: 2px;
+  outline: none;
 }
 
 [data-ui="next"] .wb-filmstrip-item.is-drop-before::before,
@@ -753,4 +752,207 @@
   width: 2px;
   background: var(--app-accent-line);
   box-shadow: none;
+}
+
+/* ---------- 画布顶部百分比标尺（原型细节） ---------- */
+
+[data-ui="next"] .canvas-ruler {
+  position: relative;
+  flex: none;
+  height: 20px;
+  overflow: hidden;
+  background-color: var(--app-canvas);
+  background-image:
+    linear-gradient(to right, var(--app-border-strong) 1px, transparent 1px),
+    linear-gradient(to right, var(--app-border) 1px, transparent 1px);
+  background-repeat: repeat-x;
+  background-position:
+    0 100%,
+    0 100%;
+  background-size:
+    20% 8px,
+    4% 4px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+[data-ui="next"] .canvas-ruler-label {
+  position: absolute;
+  top: 3px;
+  color: var(--app-text-subtle);
+  font-family: var(--app-font-mono);
+  font-size: 10px;
+  line-height: 1;
+  transform: translateX(-50%);
+}
+
+[data-ui="next"] .canvas-ruler-label.is-start {
+  transform: none;
+}
+
+[data-ui="next"] .canvas-ruler-label.is-end {
+  transform: translateX(-100%);
+}
+
+[data-ui="next"] .canvas-ruler-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--app-accent-line);
+  transition: left 80ms linear;
+}
+
+[data-ui="next"] .canvas-ruler-cursor::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -2px;
+  width: 5px;
+  height: 5px;
+  background: var(--app-accent-line);
+}
+
+/* ---------- 分隔线顶部读数 ---------- */
+
+[data-ui="next"] .split-divider-readout {
+  position: absolute;
+  top: 12px;
+  z-index: 30;
+  padding: 4px 6px;
+  border-radius: 2px;
+  background: var(--app-accent);
+  color: var(--app-accent-contrast);
+  font-family: var(--app-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+/* ---------- 胶片条：滑动的选中裁剪框 + 角点 ---------- */
+
+[data-ui="next"] .film-cursor {
+  position: absolute;
+  z-index: 5;
+  border: 1px solid var(--app-accent-line);
+  border-radius: 2px;
+  pointer-events: none;
+  transition:
+    left 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    top 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-ui="next"] .film-cursor::before,
+[data-ui="next"] .film-cursor::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--app-accent-line);
+  background: var(--app-surface);
+}
+
+[data-ui="next"] .film-cursor::before {
+  top: -3px;
+  left: -3px;
+}
+
+[data-ui="next"] .film-cursor::after {
+  right: -3px;
+  bottom: -3px;
+}
+
+/* ---------- 重叠对比：A/B 信息卡（顶角，徽章 + 文件名 + 元数据） ---------- */
+
+[data-ui="next"] .ab-overlay-stage .overlay-label {
+  display: none;
+}
+
+[data-ui="next"] .ab-overlay-stage .ab-overlay-name {
+  top: 12px;
+  bottom: auto;
+  max-width: calc(50% - 40px);
+  padding: 5px 8px 6px;
+  gap: 3px;
+  border-radius: 2px;
+  background: var(--app-overlay);
+  font-family: var(--app-font-mono);
+}
+
+[data-ui="next"] .ab-overlay-stage .ab-overlay-name.is-a {
+  right: auto;
+  left: 24px;
+  align-items: flex-start;
+}
+
+[data-ui="next"] .ab-overlay-stage .ab-overlay-name.is-b {
+  right: 24px;
+  left: auto;
+  align-items: flex-end;
+}
+
+[data-ui="next"] .ab-overlay-name .image-info-title {
+  gap: 0;
+  font-size: 11.5px;
+  line-height: 15px;
+}
+
+[data-ui="next"] .ab-overlay-name.is-b .image-info-title {
+  flex-direction: row;
+}
+
+[data-ui="next"] .ab-overlay-name.is-b .file-name-prefix {
+  order: 4;
+}
+
+[data-ui="next"] .ab-overlay-name.is-b .file-name-stem {
+  order: 1;
+}
+
+[data-ui="next"] .ab-overlay-name.is-b .file-name-extension {
+  order: 2;
+}
+
+[data-ui="next"] .ab-overlay-name.is-b .image-info-format {
+  order: 3;
+}
+
+[data-ui="next"] .ab-overlay-name .file-name-prefix {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 7px;
+  border-radius: 2px;
+  background: var(--app-accent);
+  color: var(--app-accent-contrast);
+  font-family: var(--app-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+[data-ui="next"] .ab-overlay-name.is-b .file-name-prefix {
+  margin-right: 0;
+  margin-left: 7px;
+  border: 1px solid color-mix(in srgb, var(--app-overlay-text) 32%, transparent);
+  background: transparent;
+  color: var(--app-overlay-text);
+}
+
+[data-ui="next"] .ab-overlay-name .image-info-meta {
+  gap: 1px 7px;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+[data-ui="next"] .ab-overlay-name.is-b .image-info-title,
+[data-ui="next"] .ab-overlay-name.is-b .image-info-meta {
+  justify-content: flex-end;
 }
