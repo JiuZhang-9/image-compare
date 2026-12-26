@@ -11,22 +11,24 @@
 | Commit   | 以 `v1.3.0-team.14` tag 指向的提交为准                                                                      |
 | 分支     | `main`                                                                                                      |
 | 仓库     | `JiuZhang-9/image-compare`（public）                                                                        |
-| Release  | 发布后回填                                                                                                  |
-| 冻结日期 | 2026-12-26                                                                                                  |
+| Release  | https://github.com/JiuZhang-9/image-compare/releases/tag/v1.3.0-team.14                                     |
+| 冻结日期 | 2026-12-27                                                                                                  |
 | 主要变更 | 黄黑主题应用图标（app-logo / favicon / logo.png / tray-icon / build icon.* 全部同步）+ 顶栏标题旁显示版本号 |
 
 ### 验证结果
 
-| 项                       | 结果                                                                                                                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run check`          | 通过（format / lint / strict tsc / UI 规范 / 191 单测 / build）                                                                                                                             |
-| `npm run e2e`            | 28/28 通过                                                                                                                                                                                  |
-| `npm run smoke:electron` | 通过                                                                                                                                                                                        |
-| `npm run check:all`      | 通过（check + e2e + Electron smoke）                                                                                                                                                        |
-| `npm audit --omit=dev`   | 0 漏洞                                                                                                                                                                                      |
-| Windows 安装包           | 本机构建通过并打包冒烟通过（`D:/Temp/image-compare-release-1.3.0-team.14`，113,622,360 字节，SHA256 `9e1a5ac78a43384b2c534085c0a7846258673449afdb8a133b195f72d863cfcd`）；CI 另行构建并上传 |
-| `npm run smoke:packaged` | 通过（`IMAGE_COMPARE_RELEASE_DIR=D:/Temp/image-compare-release-1.3.0-team.14`）                                                                                                             |
-| 自动更新资产             | 待上传 Release                                                                                                                                                                              |
+| 项                       | 结果                                                                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run check`          | 通过（format / lint / strict tsc / UI 规范 / 191 单测 / build）                                                                                                                                        |
+| `npm run e2e`            | 28/28 通过                                                                                                                                                                                             |
+| `npm run smoke:electron` | 通过                                                                                                                                                                                                   |
+| `npm run check:all`      | 通过（check + e2e + Electron smoke）                                                                                                                                                                   |
+| `npm audit --omit=dev`   | 0 漏洞                                                                                                                                                                                                 |
+| Windows 安装包           | 本机构建通过并打包冒烟通过（`D:/Temp/image-compare-release-1.3.0-team.14`，113,622,360 字节，SHA256 `9e1a5ac78a43384b2c534085c0a7846258673449afdb8a133b195f72d863cfcd`）；CI 构建上传 113,622,418 字节 |
+| `npm run smoke:packaged` | 通过（`IMAGE_COMPARE_RELEASE_DIR=D:/Temp/image-compare-release-1.3.0-team.14`）                                                                                                                        |
+| 自动更新资产             | 已上传 Release：`latest.yml`（1.3.0-team.14）、`.blockmap`、`WINDOWS_SHA256SUMS.txt`；Release 为已发布 Pre-release（`draft=false`）                                                                    |
+| GitHub Actions           | main CI 通过（run 51971249148）；tag 的 Windows 发布工作流通过（run 51971258542）；macOS 工作流排队中                                                                                                  |
+| 自动更新验证             | `v1.3.0-team.13` 打包版 `updater.check()` 返回 `{"status":"available","version":"1.3.0-team.14"}`（首次尝试受网络 timeout，重试后命中）                                                                |
 
 ## v1.3.0-team.13
 
