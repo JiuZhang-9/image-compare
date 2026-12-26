@@ -11,21 +11,24 @@
 | Commit   | 以 `v1.3.0-team.13` tag 指向的提交为准                                                                   |
 | 分支     | `main`                                                                                                   |
 | 仓库     | `JiuZhang-9/image-compare`（public）                                                                     |
-| Release  | 发布后回填                                                                                               |
+| Release  | https://github.com/JiuZhang-9/image-compare/releases/tag/v1.3.0-team.13                                  |
 | 冻结日期 | 2026-12-26                                                                                               |
 | 主要变更 | 补回原型细节：百分比标尺与游标、分隔线 50.0% 读数、胶片条滑动选中框与角点、顶角 A/B 信息卡、椭圆导入按钮 |
 
 ### 验证结果
 
-| 项                       | 结果                                                             |
-| ------------------------ | ---------------------------------------------------------------- |
-| `npm run check`          | 通过（format / lint / strict tsc / UI 规范 / 190 单测 / build）  |
-| `npm run e2e`            | 28/28 通过（含标尺游标、分隔读数、胶片条滑动框新用例）           |
-| `npm run smoke:electron` | 通过                                                             |
-| `npm audit --omit=dev`   | 0 漏洞                                                           |
-| Windows 安装包           | 待构建（本机输出 `D:/Temp/image-compare-release-1.3.0-team.13`） |
-| `npm run smoke:packaged` | 待验证                                                           |
-| 自动更新资产             | 待上传 Release                                                   |
+| 项                       | 结果                                                                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run check`          | 通过（format / lint / strict tsc / UI 规范 / 190 单测 / build）                                                                                                                                        |
+| `npm run e2e`            | 28/28 通过（含标尺游标、分隔读数、胶片条滑动框新用例）                                                                                                                                                 |
+| `npm run smoke:electron` | 通过                                                                                                                                                                                                   |
+| `npm run check:all`      | 通过（check + e2e + Electron smoke；e2e 中 MP4 导出用例并行时偶发超时，单独复跑与整套复跑均通过）                                                                                                      |
+| `npm audit --omit=dev`   | 0 漏洞                                                                                                                                                                                                 |
+| Windows 安装包           | 本机构建通过并打包冒烟通过（`D:/Temp/image-compare-release-1.3.0-team.13`，113,923,901 字节，SHA256 `903730f2eb81c2aa2859d16d3d7341aab79802934a26594639c2e001f05b98f9`）；CI 构建上传 113,923,831 字节 |
+| `npm run smoke:packaged` | 通过（`IMAGE_COMPARE_RELEASE_DIR=D:/Temp/image-compare-release-1.3.0-team.13`）                                                                                                                        |
+| 自动更新资产             | 已上传 Release：`latest.yml`（1.3.0-team.13）、`.blockmap`、`WINDOWS_SHA256SUMS.txt`；Release 为已发布 Pre-release（`draft=false`）                                                                    |
+| GitHub Actions           | main CI 通过（run 51960240487）；tag 的 Windows 发布工作流通过（run 51960298799）；macOS 工作流排队中                                                                                                  |
+| 自动更新验证             | `v1.3.0-team.12` 打包版 `updater.check()` 返回 `{"status":"available","version":"1.3.0-team.13"}`（首次尝试命中；后续重试受 GitHub 连线波动报 timeout，属已知网络问题）                                |
 
 ## v1.3.0-team.12
 
