@@ -20,6 +20,7 @@
 
 - 修复 `cn()` 的 tailwind-merge 未识别自定义字号/颜色令牌、导致 `text-caption text-app-muted` 一类组合里的字号类被吞掉的问题（在 `src/ui/cn.ts` 扩展 classGroups）。
 - 新增顶栏导出按钮的单测与端到端测试；修正胶片条缩略图尺寸变化后的拖拽测试落点。
+- 将 `electron-updater` 的 `semver` 依赖通过 `overrides` 固定到 7.8.6，修复 `npm audit --omit=dev` 报出的 GHSA-rfgr-cjwv-66j6（moderate ReDoS），恢复 CI 生产依赖审计为 0 漏洞。
 
 ### Validation
 
