@@ -71,6 +71,7 @@ export function WorkbenchTopBar({
   exportDisabled = false,
 }: WorkbenchTopBarProps) {
   const { t, language, toggleLanguage } = useI18n();
+  const version = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "";
 
   const modeOptions = [
     {
@@ -101,6 +102,14 @@ export function WorkbenchTopBar({
           <h1 className="truncate text-ui-md font-semibold text-app-text">
             {t("appTitle")}
           </h1>
+          {version ? (
+            <span
+              className="shrink-0 font-mono text-caption text-app-subtle tabular-nums"
+              title={`${t("aboutVersion")} ${version}`}
+            >
+              v{version}
+            </span>
+          ) : null}
           <span className="shrink-0 text-caption text-app-muted">
             {imageCount} {t("imageUnit")}
           </span>

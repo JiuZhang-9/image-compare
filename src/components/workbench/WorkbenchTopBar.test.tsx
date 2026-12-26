@@ -74,6 +74,12 @@ describe("WorkbenchTopBar", () => {
     );
   });
 
+  it("shows the app version next to the title", () => {
+    renderTopBar();
+
+    expect(screen.getByText(/^v\d+\.\d+\.\d+/)).toBeTruthy();
+  });
+
   it("shows the image count and disables clearing when empty", () => {
     renderTopBar({ imageCount: 0, hasImages: false });
 
