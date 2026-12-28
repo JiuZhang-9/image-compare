@@ -34,7 +34,15 @@ export function getContainedThumbnailSize(
   };
 }
 
-export async function createImageThumbnail(file: File): Promise<Blob | null> {
+export type ImageThumbnailResult = {
+  blob: Blob;
+  width: number;
+  height: number;
+};
+
+export async function createImageThumbnail(
+  file: File,
+): Promise<ImageThumbnailResult | null> {
   if (typeof createImageBitmap !== "function") {
     return null;
   }
@@ -42,7 +50,9 @@ export async function createImageThumbnail(file: File): Promise<Blob | null> {
   const bitmap = await createImageBitmap(file);
 
   try {
-    const size = getContainedThumbnailSize(bitmap.width, bitmap.height);
+    const width = bitmap.width;
+    const height = bitmap.height;
+    const size = getContainedThumbnailSize(width, height);
 
     if (!size) {
       return null;
@@ -59,18 +69,38 @@ export async function createImageThumbnail(file: File): Promise<Blob | null> {
 
     context.drawImage(bitmap, 0, 0, size.width, size.height);
 
-    return await new Promise<Blob | null>((resolve) => {
+    const blob = await new Promise<Blob | null>((resolve) => {
       canvas.toBlob(resolve, "image/webp", 0.82);
     });
+
+    return blob ? { blob, width, height } : null;
   } finally {
     bitmap.close();
   }
+}
+
+export function probeImageDimensions(
+  url: string,
+): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const probe = new Image();
+    probe.onload = () => {
+      resolve(
+        probe.naturalWidth > 0 && probe.naturalHeight > 0
+          ? { width: probe.naturalWidth, height: probe.naturalHeight }
+          : null,
+      );
+    };
+    probe.onerror = () => resolve(null);
+    probe.src = url;
+  });
 }
 
 type AsyncTask = () => Promise<void>;
 
 export class AsyncTaskQueue {
   private activeTasks = 0;
+  private paused = false;
   private readonly pendingTasks: AsyncTask[] = [];
   private readonly concurrency: number;
 
@@ -87,11 +117,28 @@ export class AsyncTaskQueue {
     this.startPendingTasks();
   }
 
+  pause() {
+    this.paused = true;
+  }
+
+  resume() {
+    if (!this.paused) {
+      return;
+    }
+
+    this.paused = false;
+    this.startPendingTasks();
+  }
+
   clear() {
     this.pendingTasks.length = 0;
   }
 
   private startPendingTasks() {
+    if (this.paused) {
+      return;
+    }
+
     while (this.activeTasks < this.concurrency && this.pendingTasks.length > 0) {
       const task = this.pendingTasks.shift();
 

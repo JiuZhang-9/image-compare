@@ -11,10 +11,13 @@ export type LocalImage = {
   name: string;
   url: string;
   thumbnailUrl?: string;
+  width?: number;
+  height?: number;
   size: number;
   path?: string;
   mimeType?: string;
   lastModified?: number;
+  sourceFile?: Blob;
 };
 
 export type AppSettings = {

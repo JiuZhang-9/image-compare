@@ -20,6 +20,8 @@ function renderTopBar(overrides: Partial<Parameters<typeof WorkbenchTopBar>[0]> 
     onToggleLibrary: vi.fn(),
     inspectorOpen: true,
     onToggleInspector: vi.fn(),
+    fullscreen: false,
+    onToggleFullscreen: vi.fn(),
     onOpenSettings: vi.fn(),
     onAbout: vi.fn(),
     onExport: vi.fn(),
@@ -72,6 +74,18 @@ describe("WorkbenchTopBar", () => {
       "title",
       "显示/隐藏属性栏 · Ctrl+Shift+B",
     );
+    expect(screen.getByRole("button", { name: "全屏模式" })).toHaveAttribute(
+      "title",
+      "全屏模式 · F11",
+    );
+  });
+
+  it("toggles fullscreen mode from the topbar", async () => {
+    const user = userEvent.setup();
+    const props = renderTopBar();
+
+    await user.click(screen.getByRole("button", { name: "全屏模式" }));
+    expect(props.onToggleFullscreen).toHaveBeenCalledOnce();
   });
 
   it("shows the app version next to the title", () => {

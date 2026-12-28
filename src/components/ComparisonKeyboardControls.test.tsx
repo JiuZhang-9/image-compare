@@ -33,28 +33,36 @@ function ABCompareHarness() {
   const [comparePivot, setComparePivot] = useState({ x: 0.5, y: 0.5 });
 
   return (
-    <ABCompareView
-      imageA={images[0]}
-      imageB={images[1]}
-      compareMode={compareMode}
-      onCompareModeChange={setCompareMode}
-      comparePosition={comparePosition}
-      onComparePositionChange={setComparePosition}
-      compareAngle={compareAngle}
-      comparePivot={comparePivot}
-      onCompareAngleChange={setCompareAngle}
-      onCompareRotate={setCompareAngle}
-      onComparePivotChange={setComparePivot}
-      onCompareRestore={(position, angle, pivot) => {
-        setComparePosition(position);
-        setCompareAngle(angle);
-        setComparePivot(pivot);
-      }}
-      showFileNames={showFileNames}
-      onToggleFileNames={() => setShowFileNames((current) => !current)}
-      onSwapImages={() => undefined}
-      imagesMetadata={{}}
-    />
+    <>
+      <button type="button" onClick={() => setComparePosition(72)}>
+        set test position
+      </button>
+      <button type="button" onClick={() => setCompareAngle(30)}>
+        set test angle
+      </button>
+      <ABCompareView
+        imageA={images[0]}
+        imageB={images[1]}
+        compareMode={compareMode}
+        onCompareModeChange={setCompareMode}
+        comparePosition={comparePosition}
+        onComparePositionChange={setComparePosition}
+        compareAngle={compareAngle}
+        comparePivot={comparePivot}
+        onCompareAngleChange={setCompareAngle}
+        onCompareRotate={setCompareAngle}
+        onComparePivotChange={setComparePivot}
+        onCompareRestore={(position, angle, pivot) => {
+          setComparePosition(position);
+          setCompareAngle(angle);
+          setComparePivot(pivot);
+        }}
+        showFileNames={showFileNames}
+        onToggleFileNames={() => setShowFileNames((current) => !current)}
+        onSwapImages={() => undefined}
+        imagesMetadata={{}}
+      />
+    </>
   );
 }
 
@@ -156,6 +164,82 @@ describe("comparison keyboard controls", () => {
     expect(screen.getByRole("img", { name: "second.png" }).style.transform).toContain(
       "rotate(0deg)",
     );
+  });
+
+  it("resets A/B sync state from the toolbar", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <I18nProvider>
+        <ABCompareHarness />
+      </I18nProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Adjust A" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: "Rotate current target clockwise by 90°",
+      }),
+    );
+    expect(screen.getByRole("img", { name: "first.png" }).style.transform).toContain(
+      "rotate(90deg)",
+    );
+    expect(screen.getByRole("img", { name: "second.png" }).style.transform).toContain(
+      "rotate(0deg)",
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Reset A/B sync state (shared transform and per-image calibration)",
+      }),
+    );
+
+    expect(screen.getByRole("img", { name: "first.png" }).style.transform).toContain(
+      "rotate(0deg)",
+    );
+    expect(screen.getByRole("img", { name: "second.png" }).style.transform).toContain(
+      "rotate(0deg)",
+    );
+    expect(
+      screen.getByRole("button", { name: "Sync" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("resets the compare slider from the toolbar and context menu", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <I18nProvider>
+        <ABCompareHarness />
+      </I18nProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Overlay" }));
+    const separator = screen.getByRole("separator");
+
+    await user.click(screen.getByRole("button", { name: "set test position" }));
+    await user.click(screen.getByRole("button", { name: "set test angle" }));
+    expect(separator).toHaveAttribute("aria-valuenow", "72");
+    expect(screen.getAllByRole("slider", { name: "Rotate divider" })[0]).toHaveAttribute(
+      "aria-valuenow",
+      "30",
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Reset compare slider (position and angle)" }),
+    );
+    expect(separator).toHaveAttribute("aria-valuenow", "50");
+    expect(screen.getAllByRole("slider", { name: "Rotate divider" })[0]).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
+
+    await user.click(screen.getByRole("button", { name: "set test position" }));
+    expect(separator).toHaveAttribute("aria-valuenow", "72");
+
+    fireEvent.contextMenu(document.querySelector(".ab-independent-view")!);
+    await user.click(screen.getByRole("menuitem", { name: "Reset slider" }));
+    expect(separator).toHaveAttribute("aria-valuenow", "50");
   });
 
   it("controls and resets every image in grid mode", async () => {

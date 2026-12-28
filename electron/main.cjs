@@ -435,19 +435,12 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle("export:save", async (_event, payload) => {
-    if (!payload || typeof payload.defaultName !== "string") {
-      return null;
-    }
-
-    const data =
-      payload.data instanceof Uint8Array
-        ? payload.data
-        : payload.data instanceof ArrayBuffer
-          ? new Uint8Array(payload.data)
-          : null;
-
-    if (!data || data.byteLength === 0) {
+  ipcMain.handle("export:choose-path", async (_event, payload) => {
+    if (
+      !payload ||
+      typeof payload.defaultName !== "string" ||
+      payload.defaultName.length === 0
+    ) {
       return null;
     }
 
@@ -463,7 +456,10 @@ function registerIpc() {
       : [];
     const options = {
       title: "导出对比文件",
-      defaultPath: path.join(app.getPath("pictures"), payload.defaultName),
+      defaultPath: path.join(
+        app.getPath("pictures"),
+        path.basename(payload.defaultName).slice(0, 160),
+      ),
       filters,
     };
     const result = mainWindow
@@ -474,8 +470,36 @@ function registerIpc() {
       return null;
     }
 
-    await fs.promises.writeFile(result.filePath, Buffer.from(data));
     return result.filePath;
+  });
+
+  ipcMain.handle("export:write-file", async (_event, payload) => {
+    if (!payload || !isLocalFilePath(payload.filePath)) {
+      return null;
+    }
+
+    const data =
+      payload.data instanceof Uint8Array
+        ? payload.data
+        : payload.data instanceof ArrayBuffer
+          ? new Uint8Array(payload.data)
+          : null;
+
+    if (!data || data.byteLength === 0) {
+      return null;
+    }
+
+    await fs.promises.writeFile(payload.filePath, Buffer.from(data));
+    return payload.filePath;
+  });
+
+  ipcMain.handle("window:set-fullscreen", (_event, flag) => {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      return false;
+    }
+
+    mainWindow.setFullScreen(Boolean(flag));
+    return mainWindow.isFullScreen();
   });
 
   ipcMain.handle("updater:get-state", () => updaterState);
@@ -587,6 +611,13 @@ function createWindow() {
   mainWindow.on("move", scheduleSaveWindowBounds);
   mainWindow.on("maximize", scheduleSaveWindowBounds);
   mainWindow.on("unmaximize", scheduleSaveWindowBounds);
+
+  mainWindow.on("enter-full-screen", () => {
+    mainWindow?.webContents.send("window:fullscreen-changed", true);
+  });
+  mainWindow.on("leave-full-screen", () => {
+    mainWindow?.webContents.send("window:fullscreen-changed", false);
+  });
 
   mainWindow.on("closed", () => {
     mainWindow = null;

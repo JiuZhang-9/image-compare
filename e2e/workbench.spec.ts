@@ -75,6 +75,29 @@ test("exports with a custom comparison file name", async ({ page }) => {
   expect(download.suggestedFilename()).toBe("自定义 对比 结果.png");
 });
 
+test("fullscreen mode hides the chrome and keeps the compare slider", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles([fixture("red.png"), fixture("blue.png")]);
+
+  await page.getByRole("button", { name: "全屏模式" }).click();
+
+  await expect(page.locator(".wb-topbar")).toBeHidden();
+  await expect(page.locator(".viewer-toolbar")).toBeHidden();
+  await expect(page.locator(".wb-filmstrip")).toBeHidden();
+  await expect(page.locator(".wb-status")).toBeHidden();
+  await expect(page.locator(".wb-inspector")).toBeHidden();
+  await expect(page.locator(".ab-overlay-stage")).toBeVisible();
+  await expect(page.getByRole("separator", { name: "A/B 分隔位置" })).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".wb-topbar")).toBeVisible();
+  await expect(page.locator(".wb-status")).toBeVisible();
+});
+
 test("opens the export dialog from the topbar export button", async ({ page }) => {
   await page.goto("/");
   await page

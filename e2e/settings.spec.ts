@@ -41,6 +41,13 @@ test("shows the new About content without QR codes or QQ group", async ({ page }
   await expect(about.getByText("QQ 交流群")).toHaveCount(0);
   await expect(about.getByText("微信支持")).toHaveCount(0);
   await expect(about.getByText("支付宝支持")).toHaveCount(0);
+
+  await about.getByRole("button", { name: "查看更新日志" }).click();
+  const changelog = page.getByTestId("changelog-dialog");
+  await expect(changelog).toBeVisible();
+  await expect(changelog.getByText("v1.3.0-team.16")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(about).toBeVisible();
 });
 
 test("opens the library with Ctrl+B and focuses search with Ctrl+F", async ({ page }) => {

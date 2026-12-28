@@ -12,6 +12,7 @@ export type ExportLayout = "side" | "overlay";
 export type ExportNamePosition = "bottom" | "top";
 export type AnimationFormat = "gif" | "mp4" | "webm";
 export type AnimationAxis = "horizontal" | "vertical";
+export type ExportKind = "png" | "gif" | "mp4" | "webm";
 
 export type ComparisonExportImages = {
   imageA: HTMLImageElement;
@@ -179,12 +180,30 @@ export function getOverlayContentRect(
   return { x: left, y: top, width, height };
 }
 
+const cssColorCache = new Map<string, string>();
+let cssColorTheme: string | null = null;
+
 function cssColor(name: string) {
   if (typeof window === "undefined") {
     return "transparent";
   }
 
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const theme = document.documentElement.dataset.theme ?? "";
+
+  if (theme !== cssColorTheme) {
+    cssColorCache.clear();
+    cssColorTheme = theme;
+  }
+
+  const cached = cssColorCache.get(name);
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  cssColorCache.set(name, value);
+  return value;
 }
 
 function palette(background: ExportBackground) {
@@ -852,6 +871,22 @@ export async function createComparisonGif(
   const gif = GIFEncoder();
   const totalFrames = Math.max(2, Math.round(durationSeconds * fps));
 
+  /*
+   * Quantizing every frame with PNN is the most expensive GIF step. Both images
+   * share one global palette sampled from a 50/50 split, so later frames only
+   * need palette mapping and LZW encoding.
+   */
+  drawComparison(context, images, {
+    ...options,
+    layout: "overlay",
+    position: 50,
+    pivot: getAnimationFramePivot(options, axis, 0.5),
+  });
+  const paletteSample = context.getImageData(0, 0, width, height);
+  const palette = quantize(paletteSample.data, 256);
+  const frameDelay = Math.round(1000 / fps);
+  onProgress?.(0.02);
+
   for (let index = 0; index < totalFrames; index += 1) {
     const progress = index / totalFrames;
     const sweep = progress < 0.5 ? progress * 2 : (1 - progress) * 2;
@@ -864,14 +899,14 @@ export async function createComparisonGif(
     });
 
     const frame = context.getImageData(0, 0, width, height);
-    const palette = quantize(frame.data, 256);
     const indexed = applyPalette(frame.data, palette);
 
-    gif.writeFrame(indexed, width, height, {
-      palette,
-      delay: Math.round(1000 / fps),
-      repeat: 0,
-    });
+    gif.writeFrame(
+      indexed,
+      width,
+      height,
+      index === 0 ? { palette, delay: frameDelay, repeat: 0 } : { delay: frameDelay },
+    );
     onProgress?.((index + 1) / totalFrames);
 
     if (index % 2 === 0) {
@@ -908,10 +943,12 @@ export function getAnimationFramePivot(
     : { x: sweep, y: options.pivot?.y ?? 0.5 };
 }
 
+type ExportNames = Pick<ComparisonExportImages, "nameA" | "nameB">;
+
 export function getDefaultExportName(
-  images: ComparisonExportImages,
+  images: ExportNames,
   layout: ExportLayout,
-  extension: "png" | "gif" | "mp4" | "webm",
+  extension: ExportKind,
 ) {
   const suffix = layout === "side" ? "side" : "overlay";
   return `${sanitizeFilePart(images.nameA)}-vs-${sanitizeFilePart(images.nameB)}-${suffix}.${extension}`;
@@ -932,9 +969,9 @@ function sanitizeCustomFilePart(value: string, extension: string) {
 }
 
 export function getExportFileName(
-  images: ComparisonExportImages,
+  images: ExportNames,
   layout: ExportLayout,
-  extension: "png" | "gif" | "mp4" | "webm",
+  extension: ExportKind,
   customName?: string,
 ) {
   const custom = customName ? sanitizeCustomFilePart(customName, extension) : "";
@@ -951,19 +988,51 @@ const EXPORT_FILTERS = {
   webm: [{ name: "WebM 视频", extensions: ["webm"] }],
 } as const;
 
-export async function saveExportBlob(
-  blob: Blob,
-  defaultName: string,
-  kind: "png" | "gif" | "mp4" | "webm",
-) {
-  const data = new Uint8Array(await blob.arrayBuffer());
-  const filters = EXPORT_FILTERS[kind].map((filter) => ({
+function getExportFilters(kind: ExportKind) {
+  return EXPORT_FILTERS[kind].map((filter) => ({
     name: filter.name,
     extensions: [...filter.extensions],
   }));
+}
 
-  if (window.electronAPI) {
-    return window.electronAPI.export.saveFile({ data, defaultName, filters });
+/**
+ * Asks for the destination before any pixels are rendered.
+ * Returns `null` when the user cancels, a path in Electron, or `undefined`
+ * when the environment has no native path picker (browser download fallback).
+ */
+export async function chooseExportPath(
+  defaultName: string,
+  kind: ExportKind,
+): Promise<string | null | undefined> {
+  if (!window.electronAPI?.export?.choosePath) {
+    return undefined;
+  }
+
+  return window.electronAPI.export.choosePath({
+    defaultName,
+    filters: getExportFilters(kind),
+  });
+}
+
+export async function writeExportBlobToPath(filePath: string, blob: Blob) {
+  if (!window.electronAPI?.export?.writeFile) {
+    return null;
+  }
+
+  const data = new Uint8Array(await blob.arrayBuffer());
+
+  return window.electronAPI.export.writeFile({ filePath, data });
+}
+
+export async function saveExportBlob(blob: Blob, defaultName: string, kind: ExportKind) {
+  if (window.electronAPI?.export?.choosePath) {
+    const filePath = await chooseExportPath(defaultName, kind);
+
+    if (!filePath) {
+      return null;
+    }
+
+    return writeExportBlobToPath(filePath, blob);
   }
 
   const url = URL.createObjectURL(blob);

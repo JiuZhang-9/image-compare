@@ -19,12 +19,15 @@ import {
   Minus,
   Plus,
   RefreshCcw,
+  RefreshCcwDot,
   RefreshCw,
   RotateCcw,
   RotateCw,
+  SeparatorHorizontal,
 } from "lucide-react";
 import { useI18n } from "@/useI18n";
 import { useElementSize } from "@/hooks/useElementSize";
+import { useFrameScheduler } from "@/hooks/useFrameScheduler";
 import type { ImageMetadata } from "@/hooks/useImageMetadata";
 import type { LocalImage } from "@/types";
 import { hasSameDisplayImage } from "@/utils/imageDisplay";
@@ -52,12 +55,14 @@ import {
 import { Button, Dialog, SplitDivider } from "@/ui";
 import {
   canvasToPngBlob,
+  chooseExportPath,
   createComparisonCanvas,
   createComparisonGif,
   createComparisonVideo,
   getExportFileName,
   loadComparisonImages,
   saveExportBlob,
+  writeExportBlobToPath,
   type AnimationFormat,
   type ExportBackground,
   type ExportLayout,
@@ -150,7 +155,6 @@ function ABCompareView({
   onComparePositionChange,
   compareAngle,
   comparePivot,
-  onCompareAngleChange,
   onCompareRotate,
   onComparePivotChange,
   onCompareRestore,
@@ -323,6 +327,41 @@ function ABCompareView({
       });
     },
     [imageB?.id],
+  );
+
+  const applyDragTransform = useCallback(
+    (update: { mode: OperationMode; x: number; y: number }) => {
+      const nextTransform = (current: TransformState): TransformState => ({
+        ...current,
+        x: update.x,
+        y: update.y,
+      });
+
+      if (update.mode === "a") {
+        setTransformA(nextTransform);
+        return;
+      }
+
+      if (update.mode === "b") {
+        setTransformB(nextTransform);
+        return;
+      }
+
+      setGlobalTransform(nextTransform);
+    },
+    [setTransformA, setTransformB],
+  );
+
+  const { schedule: scheduleDragTransform, flush: flushDragTransform } =
+    useFrameScheduler(applyDragTransform);
+  const { schedule: scheduleComparePosition, flush: flushComparePosition } =
+    useFrameScheduler(onComparePositionChange);
+  const { schedule: scheduleComparePivot, flush: flushComparePivot } =
+    useFrameScheduler(onComparePivotChange);
+  const { schedule: scheduleCompareAngle, flush: flushCompareAngle } = useFrameScheduler(
+    (nextAngle: number) => {
+      onCompareRotate(nextAngle);
+    },
   );
 
   const [isPanning, setIsPanning] = useState(false);
@@ -512,13 +551,37 @@ function ABCompareView({
     }));
   }
 
+  function resetSyncTransforms() {
+    pushCompareUndo();
+    setGlobalTransform(DEFAULT_TRANSFORM);
+    setTransformA(DEFAULT_TRANSFORM);
+    setTransformB(DEFAULT_TRANSFORM);
+    setOperationMode("sync");
+    setIsPanning(false);
+
+    dragRef.current = null;
+    rotationDragRef.current = null;
+    middleDragRef.current = null;
+    setIsMiddleDragging(false);
+  }
+
+  function resetCompareSlider() {
+    pushCompareUndo();
+    onCompareRestore(50, 0, { x: 0.5, y: 0.5 });
+    setIsPanning(false);
+
+    dragRef.current = null;
+    rotationDragRef.current = null;
+    middleDragRef.current = null;
+    setIsMiddleDragging(false);
+  }
+
   function resetAllTransforms() {
     pushCompareUndo();
     setGlobalTransform(DEFAULT_TRANSFORM);
     setTransformA(DEFAULT_TRANSFORM);
     setTransformB(DEFAULT_TRANSFORM);
-    onComparePositionChange(50);
-    onCompareAngleChange(0);
+    onCompareRestore(50, 0, { x: 0.5, y: 0.5 });
     setIsPanning(false);
 
     dragRef.current = null;
@@ -643,7 +706,6 @@ function ABCompareView({
     exportSettings,
     imageA,
     imageB,
-    onCompareAngleChange,
     onComparePositionChange,
     onCompareRestore,
     onCompareRotate,
@@ -725,6 +787,27 @@ function ABCompareView({
       return;
     }
 
+    const defaultName = getExportFileName(
+      { nameA: imageA.name, nameB: imageB.name },
+      layout,
+      "png",
+      fileName,
+    );
+    let targetPath: string | null | undefined;
+
+    try {
+      targetPath = await chooseExportPath(defaultName, "png");
+    } catch (error) {
+      setExportStatus(`${t("exportFailed")}: ${describeExportError(error)}`);
+      return;
+    }
+
+    if (targetPath === null) {
+      setSavedExportPath("");
+      setExportStatus("");
+      return;
+    }
+
     setExportBusy(true);
     setExportProgress(0.1);
     setSavedExportPath("");
@@ -739,11 +822,9 @@ function ABCompareView({
       );
       const blob = await canvasToPngBlob(canvas);
       setExportProgress(0.9);
-      const savedPath = await saveExportBlob(
-        blob,
-        getExportFileName(images, layout, "png", fileName),
-        "png",
-      );
+      const savedPath = targetPath
+        ? await writeExportBlobToPath(targetPath, blob)
+        : await saveExportBlob(blob, defaultName, "png");
 
       if (savedPath) {
         setSavedExportPath(savedPath);
@@ -769,6 +850,27 @@ function ABCompareView({
     fileName = "",
   ) {
     if (!imageA || !imageB || rootSize.width <= 0 || rootSize.height <= 0) {
+      return;
+    }
+
+    const defaultName = getExportFileName(
+      { nameA: imageA.name, nameB: imageB.name },
+      "overlay",
+      format,
+      fileName,
+    );
+    let targetPath: string | null | undefined;
+
+    try {
+      targetPath = await chooseExportPath(defaultName, format);
+    } catch (error) {
+      setExportStatus(`${t("exportFailed")}: ${describeExportError(error)}`);
+      return;
+    }
+
+    if (targetPath === null) {
+      setSavedExportPath("");
+      setExportStatus("");
       return;
     }
 
@@ -802,11 +904,9 @@ function ABCompareView({
               },
             );
       setExportProgress(0.98);
-      const savedPath = await saveExportBlob(
-        blob,
-        getExportFileName(images, "overlay", format, fileName),
-        format,
-      );
+      const savedPath = targetPath
+        ? await writeExportBlobToPath(targetPath, blob)
+        : await saveExportBlob(blob, defaultName, format);
 
       if (savedPath) {
         setSavedExportPath(savedPath);
@@ -991,7 +1091,7 @@ function ABCompareView({
       middleDrag.pivot = nextPivot;
       middleDrag.anchorX = event.clientX;
       middleDrag.anchorY = event.clientY;
-      onComparePivotChange({
+      scheduleComparePivot({
         x: nextPivot.x / rect.width,
         y: nextPivot.y / rect.height,
       });
@@ -1022,7 +1122,7 @@ function ABCompareView({
       });
 
       compareAngleRef.current = next;
-      onCompareRotate(next);
+      scheduleCompareAngle(next);
       return;
     }
 
@@ -1039,23 +1139,11 @@ function ABCompareView({
 
     const moveY = event.clientY - drag.startY;
 
-    const nextPosition = (current: TransformState): TransformState => ({
-      ...current,
+    scheduleDragTransform({
+      mode: drag.operationMode,
       x: drag.originX + moveX,
       y: drag.originY + moveY,
     });
-
-    if (drag.operationMode === "a") {
-      setTransformA(nextPosition);
-      return;
-    }
-
-    if (drag.operationMode === "b") {
-      setTransformB(nextPosition);
-      return;
-    }
-
-    setGlobalTransform(nextPosition);
   }
 
   function stopPointerDrag(event: React.PointerEvent<HTMLDivElement>) {
@@ -1064,6 +1152,7 @@ function ABCompareView({
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
 
+      flushComparePivot();
       middleDragRef.current = null;
       setIsMiddleDragging(false);
       return;
@@ -1074,6 +1163,7 @@ function ABCompareView({
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
 
+      flushCompareAngle();
       rotationDragRef.current = null;
       setIsPanning(false);
       return;
@@ -1087,6 +1177,7 @@ function ABCompareView({
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
 
+    flushDragTransform();
     dragRef.current = null;
     setIsPanning(false);
   }
@@ -1251,6 +1342,26 @@ function ABCompareView({
             >
               <RefreshCcw size={15} />
               <span>{t("resetTransformShort")}</span>
+            </button>
+            <button
+              type="button"
+              className="transform-action-button transform-reset-sync-button"
+              title={t("resetSyncTitle")}
+              aria-label={t("resetSyncTitle")}
+              onClick={resetSyncTransforms}
+            >
+              <RefreshCcwDot size={15} />
+              <span>{t("resetSync")}</span>
+            </button>
+            <button
+              type="button"
+              className="transform-action-button transform-reset-slider-button"
+              title={t("resetSliderTitle")}
+              aria-label={t("resetSliderTitle")}
+              onClick={resetCompareSlider}
+            >
+              <SeparatorHorizontal size={15} />
+              <span>{t("resetSlider")}</span>
             </button>
             <button
               type="button"
@@ -1431,23 +1542,26 @@ function ABCompareView({
                 containerRef={overlayStageRef}
                 containerSize={stageSize}
                 value={comparePosition}
-                onChange={onComparePositionChange}
+                onChange={scheduleComparePosition}
+                onChangeEnd={flushComparePosition}
                 angle={compareAngle}
                 pivot={{
                   x: comparePivot.x * stageSize.width,
                   y: comparePivot.y * stageSize.height,
                 }}
-                onAngleChange={onCompareRotate}
+                onAngleChange={scheduleCompareAngle}
+                onAngleChangeEnd={flushCompareAngle}
                 onPivotChange={(nextPivot) => {
                   if (stageSize.width <= 0 || stageSize.height <= 0) {
                     return;
                   }
 
-                  onComparePivotChange({
+                  scheduleComparePivot({
                     x: nextPivot.x / stageSize.width,
                     y: nextPivot.y / stageSize.height,
                   });
                 }}
+                onPivotChangeEnd={flushComparePivot}
                 label={t("compareDivider")}
                 rotateLabel={t("rotateDivider")}
               />
@@ -1515,7 +1629,7 @@ function ABCompareView({
               className="fixed z-50 min-w-52 rounded-control border border-app-border bg-app-surface-raised p-1 shadow-popover"
               style={{
                 left: Math.max(8, Math.min(contextMenu.x, window.innerWidth - 220)),
-                top: Math.max(8, Math.min(contextMenu.y, window.innerHeight - 180)),
+                top: Math.max(8, Math.min(contextMenu.y, window.innerHeight - 240)),
               }}
               onPointerDown={(event) => event.stopPropagation()}
             >
@@ -1530,6 +1644,18 @@ function ABCompareView({
               >
                 <ArrowLeftRight size={14} aria-hidden="true" />
                 {t("exportSwap")}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-body text-app-text hover:bg-app-surface-hover"
+                onClick={() => {
+                  setContextMenu(null);
+                  resetCompareSlider();
+                }}
+              >
+                <SeparatorHorizontal size={14} aria-hidden="true" />
+                {t("resetSlider")}
               </button>
               <button
                 type="button"

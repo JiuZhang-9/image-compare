@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   Crosshair,
@@ -35,7 +42,7 @@ type Props = {
   filterFocusRequest?: number;
 };
 
-export default function ImageSidebar({
+function ImageSidebar({
   images,
   selectedImageId,
   compareAId,
@@ -451,24 +458,28 @@ export default function ImageSidebar({
                   aria-label={`${t("selectImage")}: ${image.name}`}
                   aria-pressed={selectedImageId === image.id}
                 >
-                  <img
-                    src={image.thumbnailUrl ?? image.url}
-                    alt={image.name}
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    onError={(event) => {
-                      if (
-                        image.thumbnailUrl &&
-                        event.currentTarget.getAttribute("src") === image.thumbnailUrl
-                      ) {
-                        event.currentTarget.src = image.url;
-                        return;
-                      }
+                  {image.thumbnailUrl || image.width ? (
+                    <img
+                      src={image.thumbnailUrl ?? image.url}
+                      alt={image.name}
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                      onError={(event) => {
+                        if (
+                          image.thumbnailUrl &&
+                          event.currentTarget.getAttribute("src") === image.thumbnailUrl
+                        ) {
+                          event.currentTarget.src = image.url;
+                          return;
+                        }
 
-                      onImageLoadError(image.id);
-                    }}
-                  />
+                        onImageLoadError(image.id);
+                      }}
+                    />
+                  ) : (
+                    <span className="image-item-thumb-placeholder" aria-hidden="true" />
+                  )}
 
                   <div className="image-item-info">
                     <strong title={image.name}>{image.name}</strong>
@@ -574,3 +585,5 @@ export default function ImageSidebar({
     </aside>
   );
 }
+
+export default memo(ImageSidebar);

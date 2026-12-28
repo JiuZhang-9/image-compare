@@ -36,12 +36,36 @@ describe("imageLibraryReducer", () => {
       type: "set-thumbnail",
       imageId: "one",
       thumbnailUrl: "blob:thumbnail",
+      width: 1920,
+      height: 1080,
     });
 
     expect(state.images[0]).toMatchObject({
       url: "one",
       thumbnailUrl: "blob:thumbnail",
+      width: 1920,
+      height: 1080,
     });
+  });
+
+  it("stores probed dimensions without a thumbnail", () => {
+    const initial = imageLibraryReducer(INITIAL_IMAGE_LIBRARY_STATE, {
+      type: "add",
+      images: [image("one")],
+    });
+    const state = imageLibraryReducer(initial, {
+      type: "set-metadata",
+      imageId: "one",
+      width: 800,
+      height: 600,
+    });
+
+    expect(state.images[0]).toMatchObject({
+      url: "one",
+      width: 800,
+      height: 600,
+    });
+    expect(state.images[0]?.thumbnailUrl).toBeUndefined();
   });
 
   it("swaps A and B when assigning the opposite image", () => {
@@ -167,6 +191,8 @@ describe("imageLibraryReducer", () => {
         type: "set-thumbnail",
         imageId: "missing",
         thumbnailUrl: "blob:missing",
+        width: 1,
+        height: 1,
       }),
     ).toBe(initial);
     expect(imageLibraryReducer(initial, { type: "set-a", imageId: "missing" })).toBe(

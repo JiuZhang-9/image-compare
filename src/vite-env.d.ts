@@ -26,11 +26,18 @@ declare global {
         onState: (callback: (state: UpdaterState) => void) => () => void;
       };
       export: {
-        saveFile: (payload: {
-          data: Uint8Array | ArrayBuffer;
+        choosePath: (payload: {
           defaultName: string;
           filters?: Array<{ name: string; extensions: string[] }>;
         }) => Promise<string | null>;
+        writeFile: (payload: {
+          filePath: string;
+          data: Uint8Array | ArrayBuffer;
+        }) => Promise<string | null>;
+      };
+      window: {
+        setFullscreen: (flag: boolean) => Promise<boolean>;
+        onFullscreenChange: (callback: (fullscreen: boolean) => void) => () => void;
       };
       files: {
         getPathForFile: (file: File) => string;

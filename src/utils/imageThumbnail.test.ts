@@ -63,9 +63,22 @@ describe("image thumbnails", () => {
       new File(["image"], "large.png", { type: "image/png" }),
     );
 
-    expect(result).toBe(thumbnail);
+    expect(result).toEqual({ blob: thumbnail, width: 4000, height: 2000 });
     expect(drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 160, 80);
     expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it("pauses starting new tasks until resumed", async () => {
+    const queue = new AsyncTaskQueue(2);
+    const task = vi.fn(async () => undefined);
+
+    queue.pause();
+    queue.enqueue(task);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(task).not.toHaveBeenCalled();
+
+    queue.resume();
+    await vi.waitFor(() => expect(task).toHaveBeenCalledOnce());
   });
 
   it("limits concurrent thumbnail work", async () => {

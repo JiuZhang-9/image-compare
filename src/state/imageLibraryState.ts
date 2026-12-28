@@ -9,7 +9,14 @@ export type ImageLibraryState = {
 
 export type ImageLibraryAction =
   | { type: "add"; images: LocalImage[] }
-  | { type: "set-thumbnail"; imageId: string; thumbnailUrl: string }
+  | {
+      type: "set-thumbnail";
+      imageId: string;
+      thumbnailUrl: string;
+      width: number;
+      height: number;
+    }
+  | { type: "set-metadata"; imageId: string; width: number; height: number }
   | { type: "select"; imageId: string }
   | { type: "set-a"; imageId: string }
   | { type: "set-b"; imageId: string }
@@ -75,6 +82,25 @@ export function imageLibraryReducer(
       images[imageIndex] = {
         ...images[imageIndex],
         thumbnailUrl: action.thumbnailUrl,
+        width: action.width,
+        height: action.height,
+      };
+
+      return { ...state, images };
+    }
+
+    case "set-metadata": {
+      const imageIndex = state.images.findIndex((image) => image.id === action.imageId);
+
+      if (imageIndex < 0) {
+        return state;
+      }
+
+      const images = [...state.images];
+      images[imageIndex] = {
+        ...images[imageIndex],
+        width: action.width,
+        height: action.height,
       };
 
       return { ...state, images };

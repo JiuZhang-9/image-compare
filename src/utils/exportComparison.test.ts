@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  chooseExportPath,
   getAnimationFramePivot,
   getDefaultExportName,
   getExportDimensions,
   getExportFileName,
   getOverlayContentRect,
+  writeExportBlobToPath,
   type ComparisonExportImages,
 } from "./exportComparison";
 
@@ -110,5 +112,43 @@ describe("export comparison", () => {
     expect(getExportFileName(images(), "side", "png", "   ")).toBe(
       "first-vs-second-side.png",
     );
+  });
+
+  it("chooses the destination path before the blob is written", async () => {
+    const choosePath = vi.fn().mockResolvedValue("C:\\out\\对比.png");
+    const writeFile = vi.fn().mockResolvedValue("C:\\out\\对比.png");
+
+    window.electronAPI = {
+      export: { choosePath, writeFile },
+    } as unknown as NonNullable<Window["electronAPI"]>;
+
+    try {
+      const filePath = await chooseExportPath("对比.png", "png");
+
+      expect(choosePath).toHaveBeenCalledWith({
+        defaultName: "对比.png",
+        filters: [{ name: "PNG 图片", extensions: ["png"] }],
+      });
+      expect(filePath).toBe("C:\\out\\对比.png");
+
+      const blob = new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" });
+      const savedPath = await writeExportBlobToPath(filePath!, blob);
+
+      expect(savedPath).toBe("C:\\out\\对比.png");
+      expect(writeFile).toHaveBeenCalledWith({
+        filePath: "C:\\out\\对比.png",
+        data: expect.any(Uint8Array),
+      });
+
+      choosePath.mockResolvedValue(null);
+      expect(await chooseExportPath("对比.png", "png")).toBeNull();
+    } finally {
+      delete window.electronAPI;
+    }
+  });
+
+  it("falls back to browser download when no path picker exists", async () => {
+    expect(await chooseExportPath("对比.png", "png")).toBeUndefined();
+    expect(await writeExportBlobToPath("C:\\out\\对比.png", new Blob([]))).toBeNull();
   });
 });

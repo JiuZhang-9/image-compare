@@ -24,6 +24,94 @@ type ChangelogEntry = {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    version: "1.3.0-team.16",
+    date: "2026-12-27",
+    zh: [
+      "缩略图生成同时记录原图尺寸，移除重复的全量尺寸探测；缩略图未就绪时显示占位块，不再用原图填充小框。",
+      "A/B 平移与旋转、单图平移、分隔条拖动改为按帧合并更新；胶片条与图集列表加入 memo，减少拖动时的重渲染。",
+      "窗口隐藏到托盘时暂停缩略图队列；会话保存直接复用原始文件对象并按空闲时机写入，启动恢复改为先读元数据、确认后再加载图片。",
+      "GIF 导出改用共享全局调色板（首帧采样一次）并缓存导出颜色读取，显著缩短导出耗时。",
+    ],
+    en: [
+      "Thumbnail generation now records source dimensions, removing repeated full-size metadata probes; pending thumbnails show a placeholder instead of decoding the original into a small box.",
+      "A/B pan and rotation, single-view pan, and divider drags are coalesced to animation frames; the filmstrip and library list are memoized to avoid needless re-renders while dragging.",
+      "The thumbnail queue pauses while the window is hidden to the tray; session saves reuse the original file blob and run when idle, and startup restore reads metadata first and loads images only after confirmation.",
+      "GIF export now uses one shared global palette (sampled once) and caches export color lookups, cutting export time noticeably.",
+    ],
+  },
+  {
+    version: "1.3.0-team.15",
+    date: "2026-12-27",
+    zh: [
+      "新增全屏模式（F11 / 顶栏按钮）：隐藏顶栏、工具栏、胶片条与状态栏，仅保留画面与对比滑杆，Esc 退出。",
+      "图片信息浮层改为纵向列表：分辨率、画幅比、像素、大小、解码内存、修改时间各占一行，文字保持横排。",
+      "对比滑杆中心手柄改为圆形，旋转时不再出现方形倾斜。",
+      "工具栏新增「复位同步」与「复位滑杆」；右键菜单新增「复位滑杆」。",
+      "导出改为先选择保存路径再渲染图片或动画，取消路径选择时不执行导出计算。",
+      "放大应用图标主体并重新生成各平台图标；修复画布左键拖动触发文字框选。",
+      "关于页重新排序；更新日志拆分为独立对话框，通过按钮打开。",
+    ],
+    en: [
+      "Added fullscreen mode (F11 or topbar button): hides the topbar, toolbar, filmstrip, and status bar, keeps the image and compare slider, and exits with Esc.",
+      "The image info overlay is now a vertical list: resolution, aspect ratio, megapixels, size, decoded memory, and modified time each take one line with horizontal text.",
+      "The center slider handle is now circular, so rotating no longer tilts a square.",
+      "Added Reset sync and Reset slider to the toolbar, plus Reset slider in the right-click menu.",
+      "Export now picks the save path before rendering the image or animation; cancelling the path picker skips the export work.",
+      "Enlarged the app icon artwork and regenerated platform icons; fixed left-drag on the canvas triggering text selection.",
+      "Reordered the About page and moved the changelog into its own dialog opened from a button.",
+    ],
+  },
+  {
+    version: "1.3.0-team.14",
+    date: "2026-12-26",
+    zh: [
+      "应用图标改为黄黑（石墨黑 + 酸性青柠）主题，并同步更新网页、托盘与安装包图标。",
+      "顶栏标题旁显示版本号。",
+    ],
+    en: [
+      "Switched the app icon to a yellow-black (graphite + acid lime) theme across web, tray, and installer assets.",
+      "The app version is now shown next to the topbar title.",
+    ],
+  },
+  {
+    version: "1.3.0-team.13",
+    date: "2026-12-26",
+    zh: [
+      "补回原型细节：画布顶部百分比标尺、分隔线顶部读数徽章、胶片条滑动选中框与顶角 A/B 信息卡。",
+      "顶栏「导入图片」恢复为胶囊按钮；分隔手柄与弧把手图标改为原型样式。",
+    ],
+    en: [
+      "Restored prototype details: a top percentage ruler, a divider readout badge, the sliding filmstrip selection frame, and top-corner A/B info cards.",
+      "Restored the pill import button and matched the divider and arc handle icons to the prototype.",
+    ],
+  },
+  {
+    version: "1.3.0-team.12",
+    date: "2026-12-26",
+    zh: [
+      "界面重构为「发丝仪器」主题：石墨/暖白两套中性表面、酸性青柠信号色、1px 发丝边框与 2px 小圆角。",
+      "顶栏、画布工具栏、图集、胶片条、检查器、状态栏与对话框统一为新的紧凑密度。",
+    ],
+    en: [
+      "Restyled the interface with the Hairline Instrument theme: graphite/warm-white surfaces, acid lime accents, 1px hairlines, and 2px corners.",
+      "Unified topbar, toolbar, library, filmstrip, inspector, status bar, and dialogs with the compact density.",
+    ],
+  },
+  {
+    version: "1.3.0-team.11",
+    date: "2026-12-10",
+    zh: [
+      "底部胶片条支持拖动排序；Tab 信息浮层补充分辨率、画幅比、像素、大小、解码内存与修改时间，多图使用紧凑版。",
+      "属性栏补充完整图片信息与 A/B 尺寸对比；图集和胶片条右键支持重命名。",
+      "导出支持自定义文件名；状态栏在分辨率后显示画幅比。",
+    ],
+    en: [
+      "The filmstrip supports drag reordering; the Tab info overlay now shows resolution, aspect ratio, megapixels, size, decoded memory, and modified time, with a compact variant in grid view.",
+      "The inspector shows full file metadata and A/B dimension comparison; library and filmstrip context menus support renaming.",
+      "Export accepts a custom file name, and the status bar shows the aspect ratio next to the resolution.",
+    ],
+  },
+  {
     version: "1.3.0-team.10",
     date: "2026-12-06",
     zh: [

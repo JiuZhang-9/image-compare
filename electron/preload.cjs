@@ -29,7 +29,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
     onState: (callback) => subscribe("updater:state", callback),
   },
   export: {
-    saveFile: (payload) => ipcRenderer.invoke("export:save", payload),
+    choosePath: (payload) => ipcRenderer.invoke("export:choose-path", payload),
+    writeFile: (payload) => ipcRenderer.invoke("export:write-file", payload),
+  },
+  window: {
+    setFullscreen: (flag) => ipcRenderer.invoke("window:set-fullscreen", Boolean(flag)),
+    onFullscreenChange: (callback) => subscribe("window:fullscreen-changed", callback),
   },
   files: {
     getPathForFile: (file) => {

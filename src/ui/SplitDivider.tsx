@@ -32,10 +32,13 @@ type SplitDividerProps = {
   containerSize?: DividerSize;
   value: number;
   onChange: (value: number) => void;
+  onChangeEnd?: () => void;
   angle?: number;
   onAngleChange?: (angle: number) => void;
+  onAngleChangeEnd?: () => void;
   pivot?: SplitPoint;
   onPivotChange?: (pivot: SplitPoint) => void;
+  onPivotChangeEnd?: () => void;
   label: string;
   rotateLabel?: string;
   min?: number;
@@ -81,10 +84,13 @@ export function SplitDivider({
   containerSize,
   value,
   onChange,
+  onChangeEnd,
   angle = 0,
   onAngleChange,
+  onAngleChangeEnd,
   pivot: pivotOverride,
   onPivotChange,
+  onPivotChangeEnd,
   label,
   rotateLabel = "Rotate divider",
   min = 0,
@@ -182,6 +188,7 @@ export function SplitDivider({
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", stop);
         window.removeEventListener("pointercancel", stop);
+        onPivotChangeEnd?.();
       };
 
       window.addEventListener("pointermove", onMove);
@@ -241,6 +248,7 @@ export function SplitDivider({
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", stop);
       window.removeEventListener("pointercancel", stop);
+      onChangeEnd?.();
     };
 
     window.addEventListener("pointermove", onMove);
@@ -320,6 +328,7 @@ export function SplitDivider({
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", stop);
       window.removeEventListener("pointercancel", stop);
+      onAngleChangeEnd?.();
     };
 
     window.addEventListener("pointermove", onMove);
@@ -361,6 +370,7 @@ export function SplitDivider({
               ? clamp(current.y + stepY, 0, height || current.y)
               : current.y,
       });
+      onPivotChangeEnd?.();
       return;
     }
 
@@ -375,6 +385,7 @@ export function SplitDivider({
     const direction = event.key === incrementKey ? 1 : -1;
     const step = event.ctrlKey || event.metaKey ? 10 : event.shiftKey ? 1 : 2;
     onChange(clamp(value + direction * step, min, max));
+    onChangeEnd?.();
   };
 
   const handleRotateKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -385,6 +396,7 @@ export function SplitDivider({
     if (event.key === "Home") {
       event.preventDefault();
       onAngleChange(0);
+      onAngleChangeEnd?.();
       return;
     }
 
@@ -401,6 +413,7 @@ export function SplitDivider({
     const direction = event.key === "ArrowRight" || event.key === "ArrowUp" ? 1 : -1;
     const step = event.ctrlKey || event.metaKey ? 15 : event.shiftKey ? 1 : 5;
     onAngleChange(clamp(angle + direction * step, minAngle, maxAngle));
+    onAngleChangeEnd?.();
   };
 
   return (

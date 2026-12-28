@@ -4,6 +4,53 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 `1.3.0-team.N` 预发布序列。
 
+## [1.3.0-team.16] - 2026-12-27
+
+### Changed
+
+- 图片尺寸与缩略图合并为一次解码：`createImageThumbnail` 返回原图宽高，`LocalImage` 增加 `width/height/sourceFile`，`useImageMetadata` 改为纯派生，删除每次 `images` 变化都重新 `new Image()` 全量探测的旧逻辑（此前每完成一张缩略图/改名/排序都会触发一轮全量解码且旧探测不取消）。无缩略图能力或解码失败时回退为一次尺寸探测；确认损坏的图片直接移除并提示。
+- 缩略图未生成前，胶片条与图集列表显示占位块，不再把原图塞进 98×54 / 54×34 小框触发全尺寸解码。
+- 高频交互按帧合并：`ABCompareView` 的平移、旋转、分隔条位置/角度/枢轴拖动改用 `useFrameScheduler` + `SplitDivider` 新增的 `onChangeEnd/onPivotChangeEnd/onAngleChangeEnd` 收尾刷新；单图平移同样按帧合并；App 中顶栏/面板/胶片条回调 `useCallback` 稳定化，`Filmstrip` 与 `ImageSidebar` 使用 `memo`，拖动分隔条时不再重渲染 100 项列表。
+- 工具栏/面板切换、全屏等回调提取为稳定引用，避免无关重渲染。
+
+### Performance
+
+- 缩略图队列支持 `pause()/resume()`，监听 `visibilitychange` 在窗口隐藏（最小化到托盘）时暂停新任务。
+- 会话保存（`src/utils/sessionStore.ts`）：直接使用导入时的 `File`/Blob 引用，不再每次 `fetch(objectURL)` 复制；内存缓存已持久化 key，避免每次 `getAllKeys()`；同一进程内串行化写入；App 中改为 800ms 防抖 + `requestIdleCallback`（超时 2s）空闲写入。
+- 会话恢复拆分为两阶段：启动只读取元数据摘要（`loadImageSessionSummary`），用户确认后再读取 Blob（`loadImageSessionImages`）；恢复时保留原图片 id，避免恢复后立刻重写 IndexedDB 中的大文件。
+- GIF 导出：从“每帧 `quantize` 256 色”改为首帧 50/50 采样一次全局调色板，后续帧复用全局色表（不再写局部色表）；`cssColor` 按主题缓存，消除每帧十余次 `getComputedStyle`。
+- 新增 `useImageMetadata`、`AsyncTaskQueue.pause/resume`、缩略图占位相关单测；`imageLibraryState` 补齐 `set-metadata`。
+
+### Validation
+
+- `npm run check`：201 单测通过；`npm run e2e`：29/29 通过。
+
+## [1.3.0-team.15] - 2026-12-27
+
+### Added
+
+- 全屏模式（顶栏按钮 / F11）：通过 `data-fullscreen` 隐藏顶栏、画布工具栏、标尺、胶片条、状态栏与左右面板，只保留画面、对比滑杆与右上角退出按钮；Esc 退出，功能与快捷键保持不变。Electron 主进程同步调用 `setFullScreen` 并广播 `window:fullscreen-changed`。
+- 工具栏「复位变换」旁新增「复位同步」按钮：重置同步变换、A/B 单独校准并切回“同步”操作对象，解决切换单独调整后不同步的问题。
+- 工具栏与右键菜单新增「复位滑杆」：把对比位置复位到 50%、角度复位到 0°、枢轴回到中心，可被 Ctrl+Z 撤销。
+- 设置/关于之外的独立「更新日志」对话框（关于页按钮打开，Esc 返回关于），补全 team.11–team.15 的应用内日志条目。
+
+### Changed
+
+- Tab 图片信息浮层改为纵向列表：分辨率、画幅比、像素、文件大小、解码内存、修改时间各占一行，完整版带可见标签；A/B 顶角卡右对齐保持镜像排布，多图紧凑版只显示数值。
+- 对比滑杆中心手柄由 2px 圆角方形改为圆形，旋转时不再出现倾斜的方形轮廓。
+- 导出流程改为先选择保存路径再执行算法：Electron 新增 `export:choose-path` 与 `export:write-file` 两个 IPC，取消保存对话框时不再进行图片加载、Canvas 渲染或动画编码；浏览器端保留下载回退。
+- 中等宽度（≤1280px）工具栏优先收起镜像/旋转按钮的文字，保证「复位同步」「复位滑杆」等复位按钮标签完整显示。
+- 关于页重新排布为：应用信息 → 软件信息 → 更新 → 链接与日志 → 主要功能 → 技术栈 → 使用说明 → 免责说明；更新日志不再堆积在关于页内。
+
+### Fixed
+
+- 放大应用图标主体到画布约 92%（`public/app-logo.svg` / `favicon.svg` 收紧 viewBox），重新生成 `build/icon.*` 并同步 `src/assets/logo.png`，在任务栏/桌面与其他应用保持一致的视觉尺寸。
+- 修复画布左键拖动触发文字框选：画布及其子元素禁用 `user-select`，单图平移起点调用 `preventDefault()`，图片禁用原生拖拽。
+
+### Validation
+
+- `npm run check`：198 单测通过；新增全屏、关于页更新日志拆分、复位同步/复位滑杆、导出先选路径等单测与 e2e 用例。
+
 ## [1.3.0-team.14] - 2026-12-26
 
 ### Changed

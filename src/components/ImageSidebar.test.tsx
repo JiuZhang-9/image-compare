@@ -75,28 +75,29 @@ describe("ImageSidebar", () => {
     expect(props.onSelect).not.toHaveBeenCalled();
   });
 
-  it("reports thumbnail decoding failures", () => {
-    const props = renderSidebar();
-    const thumbnail = screen.getByRole("img", { name: "first.png" });
+  it("shows a placeholder instead of decoding the original for pending thumbnails", () => {
+    renderSidebar();
 
-    expect(thumbnail.getAttribute("loading")).toBe("lazy");
-    expect(thumbnail.getAttribute("decoding")).toBe("async");
-    fireEvent.error(thumbnail);
-
-    expect(props.onImageLoadError).toHaveBeenCalledWith("one");
+    expect(screen.queryByRole("img", { name: "first.png" })).toBeNull();
+    expect(document.querySelectorAll(".image-item-thumb-placeholder")).toHaveLength(2);
   });
 
-  it("falls back to the original when a generated thumbnail fails", () => {
+  it("reports original decoding failures after a thumbnail fallback", () => {
     const props = renderSidebar({
       images: [{ ...images[0], thumbnailUrl: "blob:first-thumbnail" }],
     });
     const thumbnail = screen.getByRole("img", { name: "first.png" });
 
+    expect(thumbnail.getAttribute("loading")).toBe("lazy");
+    expect(thumbnail.getAttribute("decoding")).toBe("async");
     expect(thumbnail.getAttribute("src")).toBe("blob:first-thumbnail");
     fireEvent.error(thumbnail);
 
     expect(thumbnail.getAttribute("src")).toBe("blob:first");
     expect(props.onImageLoadError).not.toHaveBeenCalled();
+
+    fireEvent.error(thumbnail);
+    expect(props.onImageLoadError).toHaveBeenCalledWith("one");
   });
 
   it("filters by file name and locates the selected image", async () => {

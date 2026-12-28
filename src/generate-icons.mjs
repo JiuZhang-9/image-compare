@@ -15,6 +15,7 @@ const outputDirectory = path.join(projectDirectory, "build");
 const pngFile = path.join(outputDirectory, "icon.png");
 const icoFile = path.join(outputDirectory, "icon.ico");
 const icnsFile = path.join(outputDirectory, "icon.icns");
+const logoFile = path.join(projectDirectory, "src", "assets", "logo.png");
 
 function createIcnsChunk(type, data) {
   const header = Buffer.alloc(8);
@@ -56,6 +57,7 @@ await fs.mkdir(outputDirectory, {
 });
 
 await sharp(sourceFile).resize(512, 512).png().toFile(pngFile);
+await fs.copyFile(pngFile, logoFile);
 
 const icoBuffer = await pngToIco(pngFile);
 const icnsBuffer = await createIcns(sourceFile);
@@ -65,5 +67,6 @@ await fs.writeFile(icnsFile, icnsBuffer);
 
 console.log("图标生成成功：");
 console.log(`PNG：${pngFile}`);
+console.log(`LOGO：${logoFile}`);
 console.log(`ICO：${icoFile}`);
 console.log(`ICNS：${icnsFile}`);

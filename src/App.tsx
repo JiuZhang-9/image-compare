@@ -4,7 +4,7 @@ import type {
   MouseEvent as ReactMouseEvent,
   WheelEvent as ReactWheelEvent,
 } from "react";
-import { X } from "lucide-react";
+import { Minimize2, X } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
 import { CanvasRuler } from "@/components/CanvasRuler";
 import ImageSidebar from "@/components/ImageSidebar";
@@ -21,6 +21,7 @@ import { WorkbenchStatusBar } from "@/components/workbench/WorkbenchStatusBar";
 import { WorkbenchTopBar } from "@/components/workbench/WorkbenchTopBar";
 import { useAppPreferences } from "@/hooks/useAppPreferences";
 import { useAutoUpdater } from "@/hooks/useAutoUpdater";
+import { useFrameScheduler } from "@/hooks/useFrameScheduler";
 import { useImageLibrary } from "@/hooks/useImageLibrary";
 import { useImageMetadata } from "@/hooks/useImageMetadata";
 import { useI18n } from "./useI18n";
@@ -29,9 +30,10 @@ import { IconButton, Button, Dialog } from "@/ui";
 import type { ViewMode } from "@/types";
 import {
   clearImageSession,
-  loadImageSession,
+  loadImageSessionImages,
+  loadImageSessionSummary,
   saveImageSession,
-  type RestoredSessionImage,
+  type SessionSummary,
 } from "@/utils/sessionStore";
 import {
   getRotationDegrees,
@@ -80,13 +82,11 @@ function App() {
   const compareStageSizeRef = useRef({ width: 0, height: 0 });
   const [compareStageSize, setCompareStageSize] = useState({ width: 0, height: 0 });
   const [showAbout, setShowAbout] = useState(false);
+  const [fullscreenMode, setFullscreenMode] = useState(false);
   const [exportRequest, setExportRequest] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
-  const [restorePrompt, setRestorePrompt] = useState<{
-    savedAt: number;
-    images: RestoredSessionImage[];
-  } | null>(null);
+  const [restorePrompt, setRestorePrompt] = useState<SessionSummary | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [filterFocusRequest, setFilterFocusRequest] = useState(0);
@@ -227,13 +227,13 @@ function App() {
   useEffect(() => {
     let cancelled = false;
 
-    void loadImageSession().then((session) => {
+    void loadImageSessionSummary().then((summary) => {
       if (cancelled) {
         return;
       }
 
-      if (session) {
-        setRestorePrompt(session);
+      if (summary) {
+        setRestorePrompt(summary);
       }
 
       setSessionReady(true);
@@ -249,23 +249,47 @@ function App() {
       return;
     }
 
+    let idleId: number | null = null;
     const timer = window.setTimeout(() => {
-      if (images.length === 0) {
-        void clearImageSession();
-      } else {
-        void saveImageSession(images);
-      }
-    }, 600);
+      const persist = () => {
+        idleId = null;
 
-    return () => window.clearTimeout(timer);
+        if (images.length === 0) {
+          void clearImageSession();
+        } else {
+          void saveImageSession(images);
+        }
+      };
+
+      if (typeof window.requestIdleCallback === "function") {
+        idleId = window.requestIdleCallback(persist, { timeout: 2000 });
+      } else {
+        persist();
+      }
+    }, 800);
+
+    return () => {
+      window.clearTimeout(timer);
+
+      if (idleId !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+    };
   }, [images, restorePrompt, sessionReady]);
 
-  function restoreLastSession() {
+  async function restoreLastSession() {
     if (!restorePrompt) {
       return;
     }
 
-    const files = restorePrompt.images.map(
+    setRestorePrompt(null);
+    const restored = await loadImageSessionImages();
+
+    if (!restored || restored.length === 0) {
+      return;
+    }
+
+    const files = restored.map(
       (image, index) =>
         new File([image.blob], image.name, {
           type: image.type,
@@ -273,10 +297,10 @@ function App() {
         }),
     );
 
-    setRestorePrompt(null);
     void addImageFiles(
       files,
-      restorePrompt.images.map((image) => image.path),
+      restored.map((image) => image.path),
+      restored.map((image) => image.id),
     );
   }
 
@@ -284,6 +308,48 @@ function App() {
     setRestorePrompt(null);
     void clearImageSession();
   }
+
+  useEffect(() => {
+    const api = window.electronAPI;
+    void api?.window?.setFullscreen(fullscreenMode);
+  }, [fullscreenMode]);
+
+  useEffect(() => {
+    const api = window.electronAPI;
+
+    if (!api?.window?.onFullscreenChange) {
+      return;
+    }
+
+    return api.window.onFullscreenChange((active) => {
+      setFullscreenMode(Boolean(active));
+    });
+  }, []);
+
+  useEffect(() => {
+    function handleFullscreenShortcut(event: KeyboardEvent) {
+      if (isTextEditingTarget(event.target) || event.defaultPrevented) {
+        return;
+      }
+
+      if (event.key === "F11") {
+        event.preventDefault();
+        setFullscreenMode((current) => !current);
+        return;
+      }
+
+      if (event.key === "Escape" && fullscreenMode) {
+        event.preventDefault();
+        setFullscreenMode(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleFullscreenShortcut);
+
+    return () => {
+      window.removeEventListener("keydown", handleFullscreenShortcut);
+    };
+  }, [fullscreenMode]);
 
   useEffect(() => {
     const api = window.electronAPI;
@@ -459,6 +525,37 @@ function App() {
   });
 
   const [isPanning, setIsPanning] = useState(false);
+
+  const { schedule: schedulePan, flush: flushPan } = useFrameScheduler<{
+    x: number;
+    y: number;
+  }>((nextPan) => setPan(nextPan));
+
+  const handleFiles = useCallback(
+    (files: FileList) => {
+      void addImageFiles(files);
+    },
+    [addImageFiles],
+  );
+  const toggleLibrary = useCallback(() => setLibraryOpen((open) => !open), []);
+  const toggleInspector = useCallback(() => setInspectorOpen((open) => !open), []);
+  const closeInspector = useCallback(() => setInspectorOpen(false), []);
+  const closeLibrary = useCallback(() => setLibraryOpen(false), []);
+  const toggleFilmstrip = useCallback(() => setFilmstripOpen((open) => !open), []);
+  const toggleFullscreen = useCallback(
+    () => setFullscreenMode((current) => !current),
+    [],
+  );
+  const openSettings = useCallback(() => {
+    setShowAbout(false);
+    setSettingsOpen(true);
+  }, []);
+  const openAbout = useCallback(() => {
+    setSettingsOpen(false);
+    setShowAbout(true);
+  }, []);
+  const openClearConfirm = useCallback(() => setConfirmClearOpen(true), []);
+  const requestExport = useCallback(() => setExportRequest((request) => request + 1), []);
 
   const selectImageWithReset = useCallback(
     (imageId: string) => {
@@ -685,9 +782,6 @@ function App() {
     viewMode,
   ]);
 
-  function handleFiles(files: FileList) {
-    void addImageFiles(files);
-  }
   function handleDragEnter(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     event.stopPropagation();
@@ -866,6 +960,8 @@ function App() {
       return;
     }
 
+    event.preventDefault();
+
     if (isOverlayRange && event.shiftKey) {
       event.preventDefault();
     }
@@ -891,13 +987,14 @@ function App() {
 
     const moveY = event.clientY - panStartRef.current.mouseY;
 
-    setPan({
+    schedulePan({
       x: panStartRef.current.panX + moveX,
       y: panStartRef.current.panY + moveY,
     });
   }
 
   function handleCanvasMouseUp() {
+    flushPan();
     setIsPanning(false);
   }
   function handleCanvasDoubleClick(event: ReactMouseEvent<HTMLDivElement>) {
@@ -944,6 +1041,7 @@ function App() {
     <div
       className="flex h-full w-full flex-col overflow-hidden bg-app-bg text-app-text"
       data-ui="next"
+      data-fullscreen={fullscreenMode ? "true" : "false"}
     >
       <WorkbenchTopBar
         theme={preferences.resolvedTheme}
@@ -953,20 +1051,16 @@ function App() {
         onViewModeChange={setViewMode}
         onToggleTheme={preferences.toggleTheme}
         onFiles={handleFiles}
-        onClear={() => setConfirmClearOpen(true)}
+        onClear={openClearConfirm}
         libraryOpen={libraryOpen}
-        onToggleLibrary={() => setLibraryOpen((open) => !open)}
+        onToggleLibrary={toggleLibrary}
         inspectorOpen={inspectorOpen}
-        onToggleInspector={() => setInspectorOpen((open) => !open)}
-        onOpenSettings={() => {
-          setShowAbout(false);
-          setSettingsOpen(true);
-        }}
-        onAbout={() => {
-          setSettingsOpen(false);
-          setShowAbout(true);
-        }}
-        onExport={() => setExportRequest((request) => request + 1)}
+        onToggleInspector={toggleInspector}
+        fullscreen={fullscreenMode}
+        onToggleFullscreen={toggleFullscreen}
+        onOpenSettings={openSettings}
+        onAbout={openAbout}
+        onExport={requestExport}
         exportDisabled={viewMode !== "compare" || !compareAImage || !compareBImage}
       />
 
@@ -991,11 +1085,7 @@ function App() {
           <div className="wb-library-content flex h-full shrink-0 flex-col">
             <div className="flex h-12 shrink-0 items-center justify-between border-b border-app-border px-4">
               <h2 className="text-title font-semibold text-app-text">{t("library")}</h2>
-              <IconButton
-                size="sm"
-                label={t("close")}
-                onClick={() => setLibraryOpen(false)}
-              >
+              <IconButton size="sm" label={t("close")} onClick={closeLibrary}>
                 <X size={16} aria-hidden="true" />
               </IconButton>
             </div>
@@ -1132,7 +1222,7 @@ function App() {
 
           <Filmstrip
             open={filmstripOpen}
-            onToggle={() => setFilmstripOpen((open) => !open)}
+            onToggle={toggleFilmstrip}
             images={images}
             selectedId={selectedImage?.id ?? null}
             compareAId={compareAImage?.id ?? null}
@@ -1144,7 +1234,7 @@ function App() {
             onSetB={setAsImageB}
             onReorder={reorderImage}
             onRename={renameImage}
-            onToggleLibrary={() => setLibraryOpen((open) => !open)}
+            onToggleLibrary={toggleLibrary}
           />
         </main>
 
@@ -1162,7 +1252,7 @@ function App() {
           metadata={imageMetadata}
           onDelete={deleteImage}
           open={inspectorOpen}
-          onClose={() => setInspectorOpen(false)}
+          onClose={closeInspector}
         />
       </div>
 
@@ -1175,6 +1265,19 @@ function App() {
         compareBImage={compareBImage}
         metadata={imageMetadata}
       />
+
+      {fullscreenMode ? (
+        <IconButton
+          className="fixed right-3 bottom-3 z-40 border border-app-border bg-app-overlay text-app-overlay-text opacity-45 hover:bg-app-overlay hover:opacity-100"
+          size="sm"
+          label={t("exitFullscreen")}
+          shortcut="Esc / F11"
+          data-testid="fullscreen-exit"
+          onClick={() => setFullscreenMode(false)}
+        >
+          <Minimize2 size={15} aria-hidden="true" />
+        </IconButton>
+      ) : null}
 
       {showAbout && (
         <AboutModal
@@ -1208,7 +1311,7 @@ function App() {
         }
       >
         <p className="text-body text-app-muted">
-          {restorePrompt?.images.length ?? 0} {t("imageUnit")}
+          {restorePrompt?.count ?? 0} {t("imageUnit")}
         </p>
       </Dialog>
 

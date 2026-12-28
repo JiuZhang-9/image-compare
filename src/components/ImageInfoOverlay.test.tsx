@@ -42,6 +42,20 @@ describe("ImageInfoOverlay", () => {
     expect(text).toContain("2026");
   });
 
+  it("stacks each metadata item on its own labelled line", () => {
+    const { container } = render(
+      <I18nProvider>
+        <ImageInfoOverlay image={image} metadata={metadata} />
+      </I18nProvider>,
+    );
+    const rows = container.querySelectorAll(".image-info-meta > span");
+
+    expect(rows).toHaveLength(6);
+    expect(rows[0]?.textContent).toContain("尺寸");
+    expect(rows[0]?.textContent).toContain("1920 × 1080");
+    expect(container.querySelector(".image-info-meta-label")).toBeTruthy();
+  });
+
   it("keeps all values in the compact variant with smaller styling", () => {
     const { container } = render(
       <I18nProvider>
@@ -55,5 +69,6 @@ describe("ImageInfoOverlay", () => {
     expect(text).toContain("2.07 MP");
     expect(text).toContain("2026");
     expect(container.firstElementChild?.className).toContain("is-compact");
+    expect(container.querySelector(".image-info-meta-label")).toBeNull();
   });
 });

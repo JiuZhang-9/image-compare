@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -93,7 +94,7 @@ function MenuButton({
   );
 }
 
-export function Filmstrip({
+function FilmstripComponent({
   open,
   onToggle,
   images,
@@ -409,14 +410,21 @@ export function Filmstrip({
                         className="group flex w-28 shrink-0 flex-col gap-1 text-left"
                       >
                         <span className="relative h-14 overflow-hidden rounded-xs bg-app-surface-2">
-                          <img
-                            src={image.thumbnailUrl ?? image.url}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            draggable={false}
-                            className="h-full w-full object-cover"
-                          />
+                          {image.thumbnailUrl || image.width ? (
+                            <img
+                              src={image.thumbnailUrl ?? image.url}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                              draggable={false}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span
+                              className="block h-full w-full bg-app-surface-2"
+                              aria-hidden="true"
+                            />
+                          )}
                           {role ? (
                             <span
                               aria-hidden="true"
@@ -607,3 +615,5 @@ export function Filmstrip({
     </>
   );
 }
+
+export const Filmstrip = memo(FilmstripComponent);

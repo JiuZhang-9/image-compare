@@ -4,6 +4,8 @@ import {
   Grid2X2,
   Image as ImageIcon,
   Info,
+  Maximize2,
+  Minimize2,
   Moon,
   PanelLeft,
   PanelRight,
@@ -29,6 +31,8 @@ type WorkbenchTopBarProps = {
   onToggleLibrary: () => void;
   inspectorOpen: boolean;
   onToggleInspector: () => void;
+  fullscreen: boolean;
+  onToggleFullscreen: () => void;
   onOpenSettings: () => void;
   onAbout: () => void;
   onExport?: () => void;
@@ -65,6 +69,8 @@ export function WorkbenchTopBar({
   onToggleLibrary,
   inspectorOpen,
   onToggleInspector,
+  fullscreen,
+  onToggleFullscreen,
   onOpenSettings,
   onAbout,
   onExport,
@@ -181,6 +187,19 @@ export function WorkbenchTopBar({
           onClick={onToggleInspector}
         >
           <PanelRight size={16} aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          className="size-7"
+          label={t("fullscreen")}
+          shortcut="F11"
+          active={fullscreen}
+          onClick={onToggleFullscreen}
+        >
+          {fullscreen ? (
+            <Minimize2 size={16} aria-hidden="true" />
+          ) : (
+            <Maximize2 size={16} aria-hidden="true" />
+          )}
         </IconButton>
         <IconButton
           className="size-7"

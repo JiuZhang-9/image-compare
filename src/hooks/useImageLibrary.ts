@@ -19,8 +19,10 @@ import {
 import {
   AsyncTaskQueue,
   createImageThumbnail,
+  probeImageDimensions,
   revokeImageObjectUrls,
   THUMBNAIL_CONCURRENCY,
+  type ImageThumbnailResult,
 } from "@/utils/imageThumbnail";
 
 function createImageId(file: File, index: number) {
@@ -74,8 +76,63 @@ export function useImageLibrary() {
     };
   }, [thumbnailQueue]);
 
+  // Decoding thumbnails for 100 images is heavy background work; pause it while
+  // the window is hidden (for example when minimized to the tray).
+  useEffect(() => {
+    function syncQueueVisibility() {
+      if (document.visibilityState === "hidden") {
+        thumbnailQueue.pause();
+      } else {
+        thumbnailQueue.resume();
+      }
+    }
+
+    syncQueueVisibility();
+    document.addEventListener("visibilitychange", syncQueueVisibility);
+
+    return () => {
+      document.removeEventListener("visibilitychange", syncQueueVisibility);
+    };
+  }, [thumbnailQueue]);
+
+  const deleteImage = useCallback(
+    (imageId: string) => {
+      const target = stateRef.current.images.find((image) => image.id === imageId);
+
+      if (!target) {
+        return;
+      }
+
+      previousOrderRef.current = null;
+      setCanUndoReorder(false);
+      importOrderRef.current = importOrderRef.current.filter(
+        (currentId) => currentId !== imageId,
+      );
+      revokeImageObjectUrls(target);
+      applyAction({ type: "delete", imageId });
+      updateCanRestoreImportOrder();
+    },
+    [applyAction, updateCanRestoreImportOrder],
+  );
+
+  const handleImageLoadError = useCallback(
+    (imageId: string) => {
+      if (!stateRef.current.images.some((image) => image.id === imageId)) {
+        return;
+      }
+
+      setImportNotice(t("imageLoadFailed"));
+      deleteImage(imageId);
+    },
+    [deleteImage, t],
+  );
+
   const addImageFiles = useCallback(
-    (fileList: FileList | File[], sourcePaths?: readonly (string | undefined)[]) => {
+    (
+      fileList: FileList | File[],
+      sourcePaths?: readonly (string | undefined)[],
+      sourceIds?: readonly (string | undefined)[],
+    ) => {
       const files = Array.from(fileList);
       const pathByFile = new Map<File, string | undefined>();
 
@@ -118,15 +175,24 @@ export function useImageLibrary() {
         return;
       }
 
-      const images: LocalImage[] = selection.accepted.map((file, index) => ({
-        id: createImageId(file, index),
-        name: file.name,
-        url: URL.createObjectURL(file),
-        size: file.size,
-        path: pathByFile.get(file) ?? getSourcePath(file),
-        mimeType: file.type || undefined,
-        lastModified: file.lastModified || undefined,
-      }));
+      const existingIds = new Set(stateRef.current.images.map((image) => image.id));
+      const images: LocalImage[] = selection.accepted.map((file, index) => {
+        const preservedId = sourceIds?.[index];
+
+        return {
+          id:
+            preservedId && !existingIds.has(preservedId)
+              ? preservedId
+              : createImageId(file, index),
+          name: file.name,
+          url: URL.createObjectURL(file),
+          size: file.size,
+          path: pathByFile.get(file) ?? getSourcePath(file),
+          mimeType: file.type || undefined,
+          lastModified: file.lastModified || undefined,
+          sourceFile: file,
+        };
+      });
 
       previousOrderRef.current = null;
       setCanUndoReorder(false);
@@ -136,34 +202,63 @@ export function useImageLibrary() {
 
       images.forEach((image, index) => {
         const file = selection.accepted[index];
+        const stillExists = () =>
+          stateRef.current.images.some(({ id }) => id === image.id);
 
         thumbnailQueue.enqueue(async () => {
-          if (!stateRef.current.images.some(({ id }) => id === image.id)) {
+          if (!stillExists()) {
             return;
           }
 
-          const thumbnail = await createImageThumbnail(file);
+          let thumbnail: ImageThumbnailResult | null = null;
 
-          if (!thumbnail) {
+          try {
+            // One decode yields both the thumbnail and the source dimensions,
+            // so no second full-size probe is needed.
+            thumbnail = await createImageThumbnail(file);
+          } catch {
+            thumbnail = null;
+          }
+
+          if (thumbnail) {
+            const thumbnailUrl = URL.createObjectURL(thumbnail.blob);
+
+            if (!stillExists()) {
+              URL.revokeObjectURL(thumbnailUrl);
+              return;
+            }
+
+            applyAction({
+              type: "set-thumbnail",
+              imageId: image.id,
+              thumbnailUrl,
+              width: thumbnail.width,
+              height: thumbnail.height,
+            });
             return;
           }
 
-          const thumbnailUrl = URL.createObjectURL(thumbnail);
+          const dimensions = await probeImageDimensions(image.url);
 
-          if (!stateRef.current.images.some(({ id }) => id === image.id)) {
-            URL.revokeObjectURL(thumbnailUrl);
+          if (!stillExists()) {
             return;
           }
 
-          applyAction({
-            type: "set-thumbnail",
-            imageId: image.id,
-            thumbnailUrl,
-          });
+          if (dimensions) {
+            applyAction({
+              type: "set-metadata",
+              imageId: image.id,
+              width: dimensions.width,
+              height: dimensions.height,
+            });
+            return;
+          }
+
+          handleImageLoadError(image.id);
         });
       });
     },
-    [applyAction, t, thumbnailQueue, updateCanRestoreImportOrder],
+    [applyAction, handleImageLoadError, t, thumbnailQueue, updateCanRestoreImportOrder],
   );
 
   const selectImage = useCallback(
@@ -236,38 +331,6 @@ export function useImageLibrary() {
     });
     updateCanRestoreImportOrder();
   }, [applyAction, canRestoreImportOrder, updateCanRestoreImportOrder]);
-
-  const deleteImage = useCallback(
-    (imageId: string) => {
-      const target = stateRef.current.images.find((image) => image.id === imageId);
-
-      if (!target) {
-        return;
-      }
-
-      previousOrderRef.current = null;
-      setCanUndoReorder(false);
-      importOrderRef.current = importOrderRef.current.filter(
-        (currentId) => currentId !== imageId,
-      );
-      revokeImageObjectUrls(target);
-      applyAction({ type: "delete", imageId });
-      updateCanRestoreImportOrder();
-    },
-    [applyAction, updateCanRestoreImportOrder],
-  );
-
-  const handleImageLoadError = useCallback(
-    (imageId: string) => {
-      if (!stateRef.current.images.some((image) => image.id === imageId)) {
-        return;
-      }
-
-      setImportNotice(t("imageLoadFailed"));
-      deleteImage(imageId);
-    },
-    [deleteImage, t],
-  );
 
   const clearImages = useCallback(() => {
     stateRef.current.images.forEach((image) => {

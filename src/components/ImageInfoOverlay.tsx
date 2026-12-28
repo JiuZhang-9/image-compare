@@ -30,6 +30,40 @@ export default function ImageInfoOverlay({
   const { stem, extension } = splitImageFileName(image.name);
   const format = getImageFormat(image.name);
   const compact = variant === "compact";
+  const metaItems = metadata
+    ? [
+        {
+          key: "dimensions",
+          label: t("dimensions"),
+          value: `${metadata.width} × ${metadata.height}`,
+        },
+        {
+          key: "aspectRatio",
+          label: t("aspectRatio"),
+          value: getAspectRatio(metadata.width, metadata.height),
+        },
+        {
+          key: "megapixels",
+          label: t("megapixels"),
+          value: formatMegapixels(metadata.width, metadata.height),
+        },
+        {
+          key: "fileSize",
+          label: t("fileSize"),
+          value: formatFileSize(image.size),
+        },
+        {
+          key: "estimatedMemory",
+          label: t("estimatedMemory"),
+          value: `≈ ${formatFileSize(estimateDecodedBytes(metadata.width, metadata.height))}`,
+        },
+        {
+          key: "modifiedTime",
+          label: t("modifiedTime"),
+          value: formatModifiedTime(image.lastModified, language),
+        },
+      ]
+    : [];
 
   return (
     <div
@@ -52,22 +86,12 @@ export default function ImageInfoOverlay({
 
       {metadata ? (
         <div className="image-info-meta">
-          <span title={t("dimensions")}>
-            {metadata.width} × {metadata.height}
-          </span>
-          <span title={t("aspectRatio")}>
-            {getAspectRatio(metadata.width, metadata.height)}
-          </span>
-          <span title={t("megapixels")}>
-            {formatMegapixels(metadata.width, metadata.height)}
-          </span>
-          <span title={t("fileSize")}>{formatFileSize(image.size)}</span>
-          <span title={t("estimatedMemory")}>
-            ≈ {formatFileSize(estimateDecodedBytes(metadata.width, metadata.height))}
-          </span>
-          <span title={t("modifiedTime")}>
-            {formatModifiedTime(image.lastModified, language)}
-          </span>
+          {metaItems.map((item) => (
+            <span key={item.key} title={item.label}>
+              {!compact && <span className="image-info-meta-label">{item.label}</span>}
+              {item.value}
+            </span>
+          ))}
         </div>
       ) : (
         <div className="image-info-meta">

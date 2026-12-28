@@ -8,6 +8,28 @@
   stroke-width: 1.5;
 }
 
+/* 全屏模式：只保留画面、对比滑杆与退出按钮 */
+[data-ui="next"][data-fullscreen="true"] .wb-topbar,
+[data-ui="next"][data-fullscreen="true"] .viewer-toolbar,
+[data-ui="next"][data-fullscreen="true"] .canvas-ruler,
+[data-ui="next"][data-fullscreen="true"] .wb-filmstrip,
+[data-ui="next"][data-fullscreen="true"] .wb-status,
+[data-ui="next"][data-fullscreen="true"] .wb-library,
+[data-ui="next"][data-fullscreen="true"] .wb-inspector {
+  display: none;
+}
+
+/* 画布内禁止浏览器原生的左键框选/文字选择 */
+[data-ui="next"] .canvas,
+[data-ui="next"] .canvas * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[data-ui="next"] .canvas img {
+  -webkit-user-drag: none;
+}
+
 [data-ui="next"] .wb-topbar {
   gap: 12px;
   padding: 0 12px;
@@ -243,6 +265,28 @@
   background: var(--app-border);
 }
 
+/* 中等宽度：先收起镜像/旋转的辅助标签，保留复位类按钮文字 */
+@container (max-width: 1280px) {
+  [data-ui="next"] .viewer-toolbar .transform-mirror-button span,
+  [data-ui="next"] .viewer-toolbar .transform-rotate-button span,
+  [data-ui="next"] .ab-transform-controls .transform-mirror-button span,
+  [data-ui="next"] .ab-transform-controls .transform-rotate-button span,
+  [data-ui="next"] .multi-compare-toolbar-actions .transform-mirror-button span,
+  [data-ui="next"] .multi-compare-toolbar-actions .transform-rotate-button span {
+    display: none;
+  }
+
+  [data-ui="next"] .viewer-toolbar .transform-mirror-button,
+  [data-ui="next"] .viewer-toolbar .transform-rotate-button,
+  [data-ui="next"] .ab-transform-controls .transform-mirror-button,
+  [data-ui="next"] .ab-transform-controls .transform-rotate-button,
+  [data-ui="next"] .multi-compare-toolbar-actions .transform-mirror-button,
+  [data-ui="next"] .multi-compare-toolbar-actions .transform-rotate-button {
+    width: 26px;
+    padding: 0;
+  }
+}
+
 /* 窄宽度：文字标签收成图标，title 仍保留完整说明 */
 @container (max-width: 1010px) {
   [data-ui="next"] .viewer-toolbar .transform-action-button span,
@@ -264,6 +308,15 @@
     padding: 0;
   }
 
+  [data-ui="next"] .ab-toolbar-portal-center {
+    gap: 6px;
+  }
+
+  [data-ui="next"] .ab-toolbar-portal-center .ab-display-modes button,
+  [data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes button {
+    padding: 0 6px;
+  }
+
   [data-ui="next"] .ab-toolbar-portal-center .ab-operation-modes > span {
     display: none;
   }
@@ -282,7 +335,7 @@
 
 [data-ui="next"] .split-divider-handle {
   border: 1px solid var(--app-accent-line);
-  border-radius: 2px;
+  border-radius: 999px;
   background: var(--app-canvas);
   color: var(--app-accent-line);
   box-shadow: none;
@@ -387,10 +440,24 @@
 }
 
 [data-ui="next"] .image-info-meta {
-  gap: 1px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   color: color-mix(in srgb, var(--app-overlay-text) 78%, transparent);
   font-size: 11px;
   line-height: 14px;
+}
+
+[data-ui="next"] .image-info-meta > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+[data-ui="next"] .image-info-meta-label {
+  color: color-mix(in srgb, var(--app-overlay-text) 52%, transparent);
 }
 
 [data-ui="next"] .image-info-overlay.is-compact {
@@ -404,9 +471,11 @@
 }
 
 [data-ui="next"] .image-info-overlay.is-compact .image-info-meta {
+  flex-direction: column;
+  align-items: flex-start;
   font-size: 10px;
   line-height: 12px;
-  gap: 0 6px;
+  gap: 1px;
 }
 
 [data-ui="next"] .image-info-overlay.is-compact .image-info-format {
@@ -672,11 +741,17 @@
   box-shadow: inset 2px 0 0 var(--app-accent-line);
 }
 
-[data-ui="next"] .image-item img {
+[data-ui="next"] .image-item img,
+[data-ui="next"] .image-item-thumb-placeholder {
   width: 54px;
   height: 34px;
+  flex: none;
   border-radius: 2px;
   background: var(--app-bg);
+}
+
+[data-ui="next"] .image-item-thumb-placeholder {
+  display: block;
 }
 
 [data-ui="next"] .image-item-info strong {
@@ -947,12 +1022,16 @@
 }
 
 [data-ui="next"] .ab-overlay-name .image-info-meta {
-  gap: 1px 7px;
+  align-items: flex-start;
+  gap: 2px;
   font-size: 11px;
   line-height: 14px;
 }
 
-[data-ui="next"] .ab-overlay-name.is-b .image-info-title,
-[data-ui="next"] .ab-overlay-name.is-b .image-info-meta {
+[data-ui="next"] .ab-overlay-name.is-b .image-info-title {
   justify-content: flex-end;
+}
+
+[data-ui="next"] .ab-overlay-name.is-b .image-info-meta {
+  align-items: flex-end;
 }
